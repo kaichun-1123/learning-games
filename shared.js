@@ -2,10 +2,12 @@
   'use strict';
 
   const STORAGE_KEY = 'little_shop_math_stars_v1';
+  const VOICE_URI_KEY = 'little_shop_voice_uri_v1';
+  const VOICE_RATE_KEY = 'little_shop_voice_rate_v1';
 
   const STICKERS = [
     { icon: '🌟', name: '好奇小寶寶', stars: 3 },
-    { icon: '🍎', name: '水果算術王', stars: 6 },
+    { icon: '🍓', name: '水果數數王', stars: 6 },
     { icon: '🗣️', name: '注音小達人', stars: 9 },
     { icon: '🧩', name: '拼音魔法師', stars: 12 },
     { icon: '🔗', name: '連線神射手', stars: 15 },
@@ -18,18 +20,18 @@
     { icon: '👑', name: '全能小博士', stars: 45 }
   ];
 
-  function loadStars() {
+  function safeGet(key, fallback) {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? Math.max(0, parseInt(saved, 10) || 0) : 0;
+      const val = localStorage.getItem(key);
+      return val !== null ? val : fallback;
     } catch {
-      return 0;
+      return fallback;
     }
   }
 
-  function saveStars(count) {
+  function safeSet(key, value) {
     try {
-      localStorage.setItem(STORAGE_KEY, String(count));
+      localStorage.setItem(key, String(value));
     } catch {
       // ignore
     }
@@ -51,7 +53,9 @@
   const state = {
     soundEnabled: true,
     voiceEnabled: true,
-    stars: loadStars()
+    stars: Math.max(0, parseInt(safeGet(STORAGE_KEY, '0'), 10) || 0),
+    selectedVoiceURI: safeGet(VOICE_URI_KEY, ''),
+    speechRate: parseFloat(safeGet(VOICE_RATE_KEY, '0.88')) || 0.88
   };
 
   function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
@@ -101,7 +105,7 @@
     }
   };
 
-  // --- Speech Synthesis (prefer authentic zh-TW / en-US voices) ---
+  // --- Speech Synthesis (prefer authentic zh-TW / user-selected voice) ---
   let cachedVoices = [];
   function refreshVoices() {
     if ('speechSynthesis' in window) {
@@ -113,26 +117,73 @@
     window.speechSynthesis.onvoiceschanged = refreshVoices;
   }
 
+  function isTaiwanVoice(v) {
+    return /zh[-_]tw|taiwan|臺灣|台灣|meijia|hsiaochen|hsiaoyu|yunjhe|yating|hanhan/i.test(`${v.lang} ${v.name}`);
+  }
+
+  function getZhVoices() {
+    if (!cachedVoices.length) refreshVoices();
+    const zh = cachedVoices.filter((v) => /^zh/i.test(v.lang) || /chinese|中文|國語|華語|meijia|hsiao/i.test(v.name));
+    return zh.sort((a, b) => {
+      const aTw = isTaiwanVoice(a) ? 0 : 1;
+      const bTw = isTaiwanVoice(b) ? 0 : 1;
+      if (aTw !== bTw) return aTw - bTw;
+      const aPref = /meijia|hsiaochen|google|yating/i.test(a.name) ? 0 : 1;
+      const bPref = /meijia|hsiaochen|google|yating/i.test(b.name) ? 0 : 1;
+      return aPref - bPref;
+    });
+  }
+
   function pickBestVoice(lang) {
     if (!cachedVoices.length) refreshVoices();
     const target = lang.toLowerCase();
     if (target.startsWith('zh')) {
-      // Strictly prefer Taiwan Mandarin voices
-      const twVoices = cachedVoices.filter((v) => /zh[-_]tw/i.test(v.lang));
-      const preferred = twVoices.find((v) => /meijia|hsiaochen|google|yating|hanhan/i.test(v.name));
-      return preferred || twVoices[0] || null;
+      if (state.selectedVoiceURI) {
+        const chosen = cachedVoices.find((v) => v.voiceURI === state.selectedVoiceURI);
+        if (chosen) return chosen;
+      }
+      const list = getZhVoices();
+      return list[0] || null;
     }
     const enVoices = cachedVoices.filter((v) => /en[-_]us/i.test(v.lang));
     return enVoices[0] || null;
   }
 
+  function setVoiceURI(uri) {
+    state.selectedVoiceURI = uri || '';
+    safeSet(VOICE_URI_KEY, state.selectedVoiceURI);
+  }
+
+  function setSpeechRate(rate) {
+    state.speechRate = rate;
+    safeSet(VOICE_RATE_KEY, rate);
+  }
+
+  // Unlock iOS Safari / mobile speechSynthesis synchronously inside a user tap gesture
+  function unlockSpeech() {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.resume();
+      const silent = new SpeechSynthesisUtterance(' ');
+      silent.volume = 0;
+      silent.rate = 2;
+      window.speechSynthesis.speak(silent);
+    } catch {
+      // ignore
+    }
+  }
+
   // --- Official MOE Zhuyin Audio Player (ㄅ U+3105 -> F1.wav ... ㄩ U+3129 -> F37.wav) ---
   let activeAudio = null;
+  let audioSeqToken = 0;
   const zhuyinAudioCache = {};
 
   function stopZhuyinAudio() {
+    audioSeqToken += 1;
     if (activeAudio) {
       try {
+        activeAudio.onended = null;
+        activeAudio.onerror = null;
         activeAudio.pause();
         activeAudio.currentTime = 0;
       } catch {
@@ -147,12 +198,18 @@
       if (typeof onEnded === 'function') onEnded();
       return;
     }
+    // Synchronously unlock mobile TTS within the tap gesture so onEnded speech works on iOS Safari!
+    if (typeof onEnded === 'function') {
+      unlockSpeech();
+    }
+
     const code = symbol ? symbol.charCodeAt(0) : 0;
     if (code >= 0x3105 && code <= 0x3129) {
       const idx = code - 0x3105 + 1;
       const src = `audio/zhuyin/F${idx}.wav`;
-      stopSpeaking();
       stopZhuyinAudio();
+      const myToken = audioSeqToken;
+
       let audio = zhuyinAudioCache[idx];
       if (!audio) {
         audio = new Audio(src);
@@ -160,18 +217,25 @@
       }
       audio.currentTime = 0;
       activeAudio = audio;
-      audio.onended = () => {
+
+      let done = false;
+      const finish = () => {
+        if (done || myToken !== audioSeqToken) return;
+        done = true;
         if (activeAudio === audio) activeAudio = null;
         if (typeof onEnded === 'function') onEnded();
       };
+
+      audio.onended = finish;
       audio.onerror = () => {
-        if (activeAudio === audio) activeAudio = null;
+        if (myToken !== audioSeqToken) return;
         speak(symbol, 'zh-TW', force);
-        if (typeof onEnded === 'function') onEnded();
+        finish();
       };
       audio.play().catch(() => {
+        if (myToken !== audioSeqToken) return;
         speak(symbol, 'zh-TW', force);
-        if (typeof onEnded === 'function') onEnded();
+        finish();
       });
       return;
     }
@@ -185,11 +249,15 @@
     try {
       stopZhuyinAudio();
       window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = lang;
       const voice = pickBestVoice(lang);
-      if (voice) utter.voice = voice;
-      utter.rate = lang.startsWith('en') ? 0.85 : 0.88;
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang || lang;
+      }
+      utter.rate = lang.startsWith('en') ? 0.85 : state.speechRate;
       utter.pitch = 1.0;
       window.speechSynthesis.speak(utter);
     } catch {
@@ -206,6 +274,29 @@
         // ignore
       }
     }
+  }
+
+  // --- Clear Data & Force Reload ---
+  function clearAllData() {
+    try { localStorage.clear(); } catch {}
+    try { sessionStorage.clear(); } catch {}
+    try {
+      document.cookie.split(';').forEach((c) => {
+        const name = c.split('=')[0].trim();
+        if (name) {
+          document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+        }
+      });
+    } catch {}
+    state.stars = 0;
+    state.selectedVoiceURI = '';
+    state.speechRate = 0.88;
+    updateStarUI();
+  }
+
+  function forceReloadLatest() {
+    const cleanUrl = `${location.origin}${location.pathname}?t=${Date.now()}${location.hash}`;
+    location.replace(cleanUrl);
   }
 
   // --- Confetti ---
@@ -272,7 +363,7 @@
 
   function addStar(amount = 1) {
     state.stars += amount;
-    saveStars(state.stars);
+    safeSet(STORAGE_KEY, state.stars);
     updateStarUI();
   }
 
@@ -358,7 +449,14 @@
     sfx,
     speak,
     playZhuyin,
+    unlockSpeech,
     stopSpeaking,
+    getZhVoices,
+    isTaiwanVoice,
+    setVoiceURI,
+    setSpeechRate,
+    clearAllData,
+    forceReloadLatest,
     launchConfetti,
     addStar,
     updateStarUI,

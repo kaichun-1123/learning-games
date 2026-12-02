@@ -236,6 +236,7 @@
       let setKey = 'zhuyin';
       let charIndex = 0;
       let strokeColor = CRAYONS[0];
+      let strictness = 'easy'; // 'easy' (3-4 yrs) | 'standard' (5-7 yrs)
       let hasDrawn = false;
 
       container.innerHTML = `
@@ -245,6 +246,10 @@
             <button class="mode-tab" data-set="numbers">🔢 描寫 123</button>
             <button class="mode-tab" data-set="abc">🔤 描寫 ABC</button>
           </div>
+          <div class="level-toggle">
+            <button class="level-btn active" data-strict="easy">🐣 寬鬆</button>
+            <button class="level-btn" data-strict="standard">📏 標準</button>
+          </div>
         </div>
         <section class="panel-card">
           <div class="trace-wrap">
@@ -253,6 +258,7 @@
               <canvas id="trace-canvas" class="trace-canvas" width="320" height="320"></canvas>
             </div>
             <div class="crayon-bar" id="crayon-bar"></div>
+            <div class="feedback-banner" id="trace-feedback"></div>
             <div class="action-buttons">
               <button id="trace-clear" class="action-btn btn-secondary">🧹 擦掉重寫</button>
               <button id="trace-done" class="action-btn btn-primary">⭐ 我寫好了！</button>
@@ -265,11 +271,104 @@
       const canvas = container.querySelector('#trace-canvas');
       const ctx = canvas.getContext('2d');
       const crayonBar = container.querySelector('#crayon-bar');
+      const feedbackEl = container.querySelector('#trace-feedback');
+
+      // Offscreen canvas recording ONLY the child's strokes for accurate glyph checking
+      const userCanvas = document.createElement('canvas');
+      userCanvas.width = 320;
+      userCanvas.height = 320;
+      const userCtx = userCanvas.getContext('2d');
+
+      function setTraceFeedback(msg, type = '') {
+        feedbackEl.textContent = msg;
+        feedbackEl.className = type ? `feedback-banner ${type}` : 'feedback-banner';
+      }
+
+      function evaluateDrawing(ch) {
+        const size = 320;
+        const tolWidth = strictness === 'easy' ? 46 : 30;
+
+        // 1. Core target glyph (what should be covered)
+        const coreCanvas = document.createElement('canvas');
+        coreCanvas.width = size;
+        coreCanvas.height = size;
+        const coreCtx = coreCanvas.getContext('2d');
+        coreCtx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
+        coreCtx.textAlign = 'center';
+        coreCtx.textBaseline = 'middle';
+        coreCtx.fillStyle = '#000';
+        coreCtx.fillText(ch, 160, 168);
+
+        // 2. Allowed tolerance zone (target glyph expanded with thick stroke)
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = size;
+        maskCanvas.height = size;
+        const maskCtx = maskCanvas.getContext('2d');
+        maskCtx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
+        maskCtx.textAlign = 'center';
+        maskCtx.textBaseline = 'middle';
+        maskCtx.lineJoin = 'round';
+        maskCtx.lineCap = 'round';
+        maskCtx.lineWidth = tolWidth;
+        maskCtx.strokeStyle = '#000';
+        maskCtx.fillStyle = '#000';
+        maskCtx.strokeText(ch, 160, 168);
+        maskCtx.fillText(ch, 160, 168);
+
+        // 3. Dilated user strokes for coverage check (so a single centered stroke covers the thick font)
+        const userData = userCtx.getImageData(0, 0, size, size).data;
+        const coreData = coreCtx.getImageData(0, 0, size, size).data;
+        const maskData = maskCtx.getImageData(0, 0, size, size).data;
+
+        // Sample every 2px for fast performance on mobile
+        let userPixels = 0;
+        let userInsideMask = 0;
+        let corePixels = 0;
+        let coreCovered = 0;
+
+        for (let y = 0; y < size; y += 2) {
+          for (let x = 0; x < size; x += 2) {
+            const idx = (y * size + x) * 4 + 3;
+            const u = userData[idx] > 40;
+            const c = coreData[idx] > 40;
+            const m = maskData[idx] > 40;
+
+            if (u) {
+              userPixels += 1;
+              if (m) userInsideMask += 1;
+            }
+            if (c) {
+              corePixels += 1;
+              if (u) coreCovered += 1;
+            }
+          }
+        }
+
+        if (userPixels < 40) {
+          return { ok: false, reason: 'too_short' };
+        }
+
+        const accuracy = userInsideMask / userPixels;
+        const coverage = corePixels > 0 ? coreCovered / corePixels : 0;
+
+        const minAcc = strictness === 'easy' ? 0.50 : 0.62;
+        const minCov = strictness === 'easy' ? 0.30 : 0.44;
+
+        if (accuracy < minAcc) {
+          return { ok: false, reason: 'outside', accuracy, coverage };
+        }
+        if (coverage < minCov) {
+          return { ok: false, reason: 'incomplete', accuracy, coverage };
+        }
+        return { ok: true, accuracy, coverage };
+      }
 
       function drawGuide() {
         const ch = TRACE_SETS[setKey][charIndex];
         hasDrawn = false;
+        setTraceFeedback('');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        userCtx.clearRect(0, 0, userCanvas.width, userCanvas.height);
 
         // Soft 2x2 practice grid lines (田字格)
         ctx.save();
@@ -353,25 +452,30 @@
         e.preventDefault();
         drawing = true;
         hasDrawn = true;
+        setTraceFeedback('');
         try { canvas.setPointerCapture(e.pointerId); } catch {}
         const p = getPos(e);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 16;
-        ctx.strokeStyle = strokeColor;
-        // Also draw a dot on single tap
-        ctx.lineTo(p.x + 0.1, p.y + 0.1);
-        ctx.stroke();
+
+        [ctx, userCtx].forEach((c, idx) => {
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+          c.lineWidth = idx === 0 ? 16 : 22;
+          c.strokeStyle = idx === 0 ? strokeColor : '#000';
+          c.lineTo(p.x + 0.1, p.y + 0.1);
+          c.stroke();
+        });
       });
 
       canvas.addEventListener('pointermove', (e) => {
         if (!drawing) return;
         e.preventDefault();
         const p = getPos(e);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
+        [ctx, userCtx].forEach((c) => {
+          c.lineTo(p.x, p.y);
+          c.stroke();
+        });
       });
 
       canvas.addEventListener('pointerup', () => { drawing = false; });
@@ -386,16 +490,32 @@
         const ch = TRACE_SETS[setKey][charIndex];
         if (!hasDrawn) {
           App.sfx.nudge();
-          App.speak('先用手指跟著虛線描寫一次喔！');
+          const msg = '先用手指跟著虛線描寫一次喔！';
+          setTraceFeedback(msg, 'info');
+          App.speak(msg);
           return;
         }
+        const res = evaluateDrawing(ch);
+        if (!res.ok) {
+          App.sfx.nudge();
+          let msg = '再跟著虛線把字寫完整喔！';
+          if (res.reason === 'outside') {
+            msg = '好像畫到虛線外面太多囉！按「🧹 擦掉重寫」再沿著格子內的虛線描一次吧～';
+          } else if (res.reason === 'incomplete' || res.reason === 'too_short') {
+            msg = '還有虛線沒有描完喔！把整個字都描好再按「我寫好了」吧～';
+          }
+          setTraceFeedback(msg, 'warn');
+          App.speak(msg);
+          return;
+        }
+
         App.showCelebration({
           emoji: '✏️🎉',
-          title: '寫得真好看！',
+          title: '寫得真標準！',
           equation: ch,
-          message: `你完成了「${ch}」的練習！`,
+          message: `你把「${ch}」寫得又整齊又好看！`,
           nextLabel: '練習下一個 ➡️',
-          speakText: '寫得真好看！你真棒！',
+          speakText: '寫得真標準！你好棒！',
           onNext: () => {
             charIndex = (charIndex + 1) % TRACE_SETS[setKey].length;
             renderPicker();
@@ -411,6 +531,14 @@
           container.querySelectorAll('.mode-tab').forEach((t) => t.classList.toggle('active', t === tab));
           renderPicker();
           drawGuide();
+        });
+      });
+
+      container.querySelectorAll('.level-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          strictness = btn.dataset.strict;
+          container.querySelectorAll('.level-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          setTraceFeedback('');
         });
       });
 

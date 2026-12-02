@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>🌈 小小學習樂園｜3–7 歲互動啟蒙小遊戲</title>
-  <meta name="description" content="專為 3–7 歲小朋友設計的免費網頁學習遊戲樂園：買東西學算術、注音練習、注音拼音、連連看、認識時鐘、規律排排看、記憶翻牌、手指描寫畫板與 ABC 樂園！">
+  <meta name="description" content="專為 3–7 歲小朋友設計的免費網頁學習遊戲樂園：買東西學算術、水果數數看、注音練習、注音拼音、連連看、認識時鐘、規律排排看、記憶翻牌、手指描寫畫板與 ABC 樂園！">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=__BUILD_VER__">
 </head>
 <body>
   <div class="awning" aria-hidden="true"></div>
@@ -33,7 +36,11 @@
           <span class="btn-emoji">🗣️</span>
           <span class="btn-label">朗讀</span>
         </button>
-        <button id="btn-stickers" class="star-badge" title="查看我的貼紙本" aria-label="查看我的貼紙本">
+        <button id="btn-voice-settings" class="icon-btn" title="選擇語音人聲" aria-label="選擇語音人聲">
+          <span class="btn-emoji">🎙️</span>
+          <span class="btn-label">人聲</span>
+        </button>
+        <button id="btn-stickers" class="star-badge" title="查看我的貼紙本與紀錄設定" aria-label="查看我的貼紙本">
           <span>⭐</span>
           <span id="star-count">0</span>
         </button>
@@ -45,6 +52,10 @@
       <button class="game-nav-btn active" data-game="shop">
         <span class="nav-emoji">🛒</span>
         <span class="nav-title">買東西算術</span>
+      </button>
+      <button class="game-nav-btn" data-game="fruitcount">
+        <span class="nav-emoji">🍓</span>
+        <span class="nav-title">水果數數看</span>
       </button>
       <button class="game-nav-btn" data-game="zhuyin">
         <span class="nav-emoji">🗣️</span>
@@ -81,9 +92,7 @@
     </nav>
 
     <!-- Active Game Mount Area -->
-    <main id="game-stage" class="game-stage" aria-live="polite">
-      <!-- Dynamically rendered by the selected game module -->
-    </main>
+    <main id="game-stage" class="game-stage" aria-live="polite"></main>
   </div>
 
   <!-- Shared Celebration Modal -->
@@ -100,7 +109,7 @@
     </div>
   </div>
 
-  <!-- Shared Sticker Book Modal -->
+  <!-- Shared Sticker Book & Data Management Modal -->
   <div class="modal-overlay hidden" id="sticker-modal" role="dialog" aria-modal="true" aria-labelledby="sticker-title">
     <div class="modal-card sticker-card">
       <div class="modal-header">
@@ -109,6 +118,33 @@
       </div>
       <p class="sticker-desc">玩任何小遊戲都能收集星星，每 3 顆解鎖一張新貼紙！目前已有 <strong id="sticker-star-total">0</strong> 顆星星。</p>
       <div class="sticker-grid" id="sticker-grid"></div>
+      <div class="modal-footer-actions">
+        <button id="btn-reload-latest" class="mini-pill">🔄 重載最新版</button>
+        <button id="btn-clear-data" class="mini-pill danger-pill">🗑️ 清除紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice Settings Modal -->
+  <div class="modal-overlay hidden" id="voice-modal" role="dialog" aria-modal="true" aria-labelledby="voice-title">
+    <div class="modal-card sticker-card">
+      <div class="modal-header">
+        <h2 id="voice-title">🎙️ 選擇朗讀人聲</h2>
+        <button id="btn-close-voice" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <p class="sticker-desc">挑選你最喜歡的台灣中文語音（37 個注音符號已固定採用教育部標準真人發音）。</p>
+
+      <div class="voice-rate-row">
+        <span>朗讀語速：</span>
+        <div class="level-toggle" id="voice-rate-group">
+          <button class="level-btn" data-rate="0.78">慢一點</button>
+          <button class="level-btn active" data-rate="0.88">標準</button>
+          <button class="level-btn" data-rate="1.05">快一點</button>
+        </div>
+      </div>
+
+      <div class="voice-list" id="voice-list"></div>
+      <p class="voice-tip">💡 小提示：如果 iPhone 的台灣口音選擇較少，可到手機「設定 → 輔助使用 → 語音內容 → 聲音 → 中文（台灣）」免費下載高品質「美佳」人聲。</p>
     </div>
   </div>
 
@@ -116,11 +152,12 @@
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- Core & Game Modules -->
-  <script src="shared.js"></script>
-  <script src="games/shop.js"></script>
-  <script src="games/zhuyin.js"></script>
-  <script src="games/match-pattern-memory.js"></script>
-  <script src="games/clock-trace-abc.js"></script>
-  <script src="app.js"></script>
+  <script src="shared.js?v=__BUILD_VER__"></script>
+  <script src="games/shop.js?v=__BUILD_VER__"></script>
+  <script src="games/fruit-count.js?v=__BUILD_VER__"></script>
+  <script src="games/zhuyin.js?v=__BUILD_VER__"></script>
+  <script src="games/match-pattern-memory.js?v=__BUILD_VER__"></script>
+  <script src="games/clock-trace-abc.js?v=__BUILD_VER__"></script>
+  <script src="app.js?v=__BUILD_VER__"></script>
 </body>
 </html>

@@ -8,9 +8,16 @@
   const el = {
     btnSound: document.getElementById('btn-sound'),
     btnVoice: document.getElementById('btn-voice'),
+    btnVoiceSettings: document.getElementById('btn-voice-settings'),
     btnStickers: document.getElementById('btn-stickers'),
     btnCloseStickers: document.getElementById('btn-close-stickers'),
+    btnClearData: document.getElementById('btn-clear-data'),
+    btnReloadLatest: document.getElementById('btn-reload-latest'),
     stickerModal: document.getElementById('sticker-modal'),
+    voiceModal: document.getElementById('voice-modal'),
+    btnCloseVoice: document.getElementById('btn-close-voice'),
+    voiceList: document.getElementById('voice-list'),
+    voiceRateGroup: document.getElementById('voice-rate-group'),
     btnCelebrationNext: document.getElementById('btn-celebration-next'),
     navButtons: document.querySelectorAll('.game-nav-btn'),
     stage: document.getElementById('game-stage')
@@ -57,6 +64,54 @@
     }
   }
 
+  function renderVoiceModal() {
+    const voices = App.getZhVoices();
+    el.voiceList.innerHTML = '';
+
+    // Rate buttons
+    el.voiceRateGroup.querySelectorAll('.level-btn').forEach((btn) => {
+      const r = parseFloat(btn.dataset.rate);
+      btn.classList.toggle('active', Math.abs(r - App.state.speechRate) < 0.03);
+    });
+
+    if (!voices.length) {
+      el.voiceList.innerHTML = '<p class="voice-empty">目前瀏覽器尚未載入中文語音清單，將自動使用預設台灣中文語音。</p>';
+      return;
+    }
+
+    const currentURI = App.state.selectedVoiceURI || voices[0].voiceURI;
+
+    voices.forEach((v) => {
+      const isTw = App.isTaiwanVoice(v);
+      const isSelected = v.voiceURI === currentURI;
+      const row = document.createElement('div');
+      row.className = `voice-item ${isSelected ? 'active' : ''}`;
+      row.innerHTML = `
+        <button class="voice-pick-btn" type="button">
+          <span class="voice-name">${isTw ? '🇹🇼 ' : ''}${v.name}</span>
+          <span class="voice-lang">${v.lang}${isTw ? '・推薦台灣口音' : ''}</span>
+        </button>
+        <button class="mini-pill voice-test-btn" type="button">🔊 試聽</button>
+      `;
+
+      row.querySelector('.voice-pick-btn').addEventListener('click', () => {
+        App.setVoiceURI(v.voiceURI);
+        App.sfx.pop(740);
+        renderVoiceModal();
+        App.speak('你好！歡迎來到小小學習樂園！', 'zh-TW', true);
+      });
+
+      row.querySelector('.voice-test-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        App.setVoiceURI(v.voiceURI);
+        renderVoiceModal();
+        App.speak('哈囉小朋友，我們一起來玩學習遊戲吧！', 'zh-TW', true);
+      });
+
+      el.voiceList.appendChild(row);
+    });
+  }
+
   function bindGlobalEvents() {
     el.navButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -77,6 +132,32 @@
       if (!App.state.voiceEnabled) App.stopSpeaking();
     });
 
+    // Voice settings modal
+    el.btnVoiceSettings.addEventListener('click', () => {
+      App.sfx.pop(760);
+      renderVoiceModal();
+      el.voiceModal.classList.remove('hidden');
+    });
+
+    el.btnCloseVoice.addEventListener('click', () => {
+      el.voiceModal.classList.add('hidden');
+    });
+
+    el.voiceModal.addEventListener('click', (e) => {
+      if (e.target === el.voiceModal) el.voiceModal.classList.add('hidden');
+    });
+
+    el.voiceRateGroup.querySelectorAll('.level-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rate = parseFloat(btn.dataset.rate);
+        App.setSpeechRate(rate);
+        App.sfx.pop(720);
+        renderVoiceModal();
+        App.speak('這是現在的說話速度喔！', 'zh-TW', true);
+      });
+    });
+
+    // Sticker modal & clear/reload
     el.btnStickers.addEventListener('click', () => {
       App.sfx.pop(800);
       App.openStickerBook();
@@ -90,6 +171,18 @@
       if (e.target === el.stickerModal) {
         el.stickerModal.classList.add('hidden');
       }
+    });
+
+    el.btnClearData.addEventListener('click', () => {
+      if (confirm('確定要清除所有星星、貼紙與語音設定紀錄嗎？')) {
+        App.clearAllData();
+        App.sfx.remove();
+        App.openStickerBook();
+      }
+    });
+
+    el.btnReloadLatest.addEventListener('click', () => {
+      App.forceReloadLatest();
     });
 
     el.btnCelebrationNext.addEventListener('click', () => {

@@ -72,8 +72,13 @@
             <div class="spotlight-symbol">ㄅ</div>
             <div class="spotlight-emoji">🥟</div>
             <div>
-              <div class="spotlight-word">點任意注音聽發音！</div>
-              <button id="zy-replay" class="mini-pill" style="margin-top:6px;">🔈 再唸一次</button>
+              <button id="zy-word-btn" class="spotlight-word-btn" title="點我聽詞語">
+                <div class="spotlight-word">ㄅ・包子</div>
+              </button>
+              <div class="speech-actions" style="margin-top:6px;">
+                <button id="zy-replay" class="mini-pill">🔈 注音＋詞語</button>
+                <button id="zy-speak-word" class="mini-pill">🗣️ 只聽詞語</button>
+              </div>
             </div>
           </div>
           <div class="zhuyin-board" id="zy-board"></div>
@@ -103,6 +108,10 @@
             onEnded: () => App.speak(lastItem.word, 'zh-TW', true)
           });
         });
+
+        const speakWordOnly = () => App.speak(lastItem.word, 'zh-TW', true);
+        body.querySelector('#zy-speak-word').addEventListener('click', speakWordOnly);
+        body.querySelector('#zy-word-btn').addEventListener('click', speakWordOnly);
 
         groups.forEach((grp) => {
           const wrap = document.createElement('div');
