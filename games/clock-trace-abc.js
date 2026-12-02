@@ -308,7 +308,8 @@
             App.sfx.pop(700);
             renderPicker();
             drawGuide();
-            App.speak(ch, setKey === 'abc' ? 'en-US' : 'zh-TW');
+            if (setKey === 'zhuyin') App.playZhuyin(ch);
+            else App.speak(ch, setKey === 'abc' ? 'en-US' : 'zh-TW');
           });
           picker.appendChild(btn);
         });

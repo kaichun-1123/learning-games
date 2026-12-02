@@ -101,16 +101,96 @@
     }
   };
 
-  // --- Speech Synthesis ---
+  // --- Speech Synthesis (prefer authentic zh-TW / en-US voices) ---
+  let cachedVoices = [];
+  function refreshVoices() {
+    if ('speechSynthesis' in window) {
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+    }
+  }
+  refreshVoices();
+  if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+    window.speechSynthesis.onvoiceschanged = refreshVoices;
+  }
+
+  function pickBestVoice(lang) {
+    if (!cachedVoices.length) refreshVoices();
+    const target = lang.toLowerCase();
+    if (target.startsWith('zh')) {
+      // Strictly prefer Taiwan Mandarin voices
+      const twVoices = cachedVoices.filter((v) => /zh[-_]tw/i.test(v.lang));
+      const preferred = twVoices.find((v) => /meijia|hsiaochen|google|yating|hanhan/i.test(v.name));
+      return preferred || twVoices[0] || null;
+    }
+    const enVoices = cachedVoices.filter((v) => /en[-_]us/i.test(v.lang));
+    return enVoices[0] || null;
+  }
+
+  // --- Official MOE Zhuyin Audio Player (ㄅ U+3105 -> F1.wav ... ㄩ U+3129 -> F37.wav) ---
+  let activeAudio = null;
+  const zhuyinAudioCache = {};
+
+  function stopZhuyinAudio() {
+    if (activeAudio) {
+      try {
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      activeAudio = null;
+    }
+  }
+
+  function playZhuyin(symbol, { force = false, onEnded = null } = {}) {
+    if (!force && !state.voiceEnabled) {
+      if (typeof onEnded === 'function') onEnded();
+      return;
+    }
+    const code = symbol ? symbol.charCodeAt(0) : 0;
+    if (code >= 0x3105 && code <= 0x3129) {
+      const idx = code - 0x3105 + 1;
+      const src = `audio/zhuyin/F${idx}.wav`;
+      stopSpeaking();
+      stopZhuyinAudio();
+      let audio = zhuyinAudioCache[idx];
+      if (!audio) {
+        audio = new Audio(src);
+        zhuyinAudioCache[idx] = audio;
+      }
+      audio.currentTime = 0;
+      activeAudio = audio;
+      audio.onended = () => {
+        if (activeAudio === audio) activeAudio = null;
+        if (typeof onEnded === 'function') onEnded();
+      };
+      audio.onerror = () => {
+        if (activeAudio === audio) activeAudio = null;
+        speak(symbol, 'zh-TW', force);
+        if (typeof onEnded === 'function') onEnded();
+      };
+      audio.play().catch(() => {
+        speak(symbol, 'zh-TW', force);
+        if (typeof onEnded === 'function') onEnded();
+      });
+      return;
+    }
+    speak(symbol, 'zh-TW', force);
+    if (typeof onEnded === 'function') onEnded();
+  }
+
   function speak(text, lang = 'zh-TW', force = false) {
     if (!force && !state.voiceEnabled) return;
     if (!('speechSynthesis' in window) || !text) return;
     try {
+      stopZhuyinAudio();
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = lang;
-      utter.rate = lang.startsWith('en') ? 0.86 : 0.92;
-      utter.pitch = 1.1;
+      const voice = pickBestVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.rate = lang.startsWith('en') ? 0.85 : 0.88;
+      utter.pitch = 1.0;
       window.speechSynthesis.speak(utter);
     } catch {
       // ignore
@@ -118,6 +198,7 @@
   }
 
   function stopSpeaking() {
+    stopZhuyinAudio();
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -276,6 +357,7 @@
     state,
     sfx,
     speak,
+    playZhuyin,
     stopSpeaking,
     launchConfetti,
     addStar,

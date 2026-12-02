@@ -91,11 +91,17 @@
           spotlight.querySelector('.spotlight-word').textContent = `${item.sym}・${item.word}`;
           body.querySelectorAll('.zhuyin-tile').forEach((t) => t.classList.remove('active-speak'));
           if (tileEl) tileEl.classList.add('active-speak');
-          App.speak(`${item.read}，${item.word}`, 'zh-TW', true);
+          App.playZhuyin(item.sym, {
+            force: true,
+            onEnded: () => App.speak(item.word, 'zh-TW', true)
+          });
         }
 
         body.querySelector('#zy-replay').addEventListener('click', () => {
-          App.speak(`${lastItem.read}，${lastItem.word}`, 'zh-TW', true);
+          App.playZhuyin(lastItem.sym, {
+            force: true,
+            onEnded: () => App.speak(lastItem.word, 'zh-TW', true)
+          });
         });
 
         groups.forEach((grp) => {
@@ -139,7 +145,12 @@
         const choicesEl = body.querySelector('#zy-choices');
         const feedbackEl = body.querySelector('#zy-feedback');
 
-        const speakPrompt = () => App.speak(`請找出，${currentTarget.read}，${currentTarget.word}的注音`, 'zh-TW', true);
+        const speakPrompt = () => {
+          App.playZhuyin(currentTarget.sym, {
+            force: true,
+            onEnded: () => App.speak(`${currentTarget.word}的注音`, 'zh-TW', true)
+          });
+        };
         body.querySelector('#zy-quiz-speak').addEventListener('click', speakPrompt);
 
         options.forEach((opt) => {
@@ -154,7 +165,7 @@
                 title: '答對了！你好厲害！',
                 equation: `${currentTarget.sym} ＝ ${currentTarget.word}`,
                 message: `你認識注音「${currentTarget.sym}」囉！`,
-                speakText: `答對了！${currentTarget.read}，${currentTarget.word}`,
+                speakText: `答對了！${currentTarget.word}`,
                 onNext: () => renderQuiz(true)
               });
             } else {
@@ -163,7 +174,9 @@
               const msg = `那是「${opt.sym}」（${opt.word}），再聽一次找找看喔！`;
               feedbackEl.textContent = msg;
               feedbackEl.className = 'feedback-banner warn';
-              App.speak(`那是${opt.read}，再試一次喔`);
+              App.playZhuyin(opt.sym, {
+                onEnded: () => App.speak('再試一次喔', 'zh-TW')
+              });
               setTimeout(() => btn.classList.remove('wrong'), 450);
             }
           });
@@ -171,7 +184,9 @@
         });
 
         if (shouldSpeak) {
-          App.speak(`請找出，${currentTarget.read}，${currentTarget.word}的注音`);
+          App.playZhuyin(currentTarget.sym, {
+            onEnded: () => App.speak(`${currentTarget.word}的注音`, 'zh-TW')
+          });
         }
       }
 
@@ -327,8 +342,7 @@
             pickedInit = sym;
             App.sfx.pop(680);
             body.querySelectorAll('#bank-init .pinyin-pick-btn').forEach((b) => b.classList.toggle('selected', b === btn));
-            const found = ZHUYIN_LIST.find((z) => z.sym === sym);
-            if (found) App.speak(found.read, 'zh-TW');
+            App.playZhuyin(sym);
             updateSlots();
           });
           body.querySelector('#bank-init').appendChild(btn);
@@ -342,8 +356,7 @@
             pickedFinal = sym;
             App.sfx.pop(780);
             body.querySelectorAll('#bank-final .pinyin-pick-btn').forEach((b) => b.classList.toggle('selected', b === btn));
-            const found = ZHUYIN_LIST.find((z) => z.sym === sym);
-            if (found) App.speak(found.read, 'zh-TW');
+            App.playZhuyin(sym);
             updateSlots();
           });
           body.querySelector('#bank-final').appendChild(btn);
