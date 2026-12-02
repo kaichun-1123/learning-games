@@ -102,6 +102,11 @@
         switchGame(hashId, true);
       }
     });
+
+    // Prevent accidental pinch-zoom on iOS Safari
+    document.addEventListener('gesturestart', (e) => {
+      e.preventDefault();
+    }, { passive: false });
   }
 
   // Init

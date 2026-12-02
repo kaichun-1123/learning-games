@@ -328,6 +328,16 @@
         crayonBar.appendChild(btn);
       });
 
+      // Prevent mobile page scroll while finger-tracing (crucial for iOS Safari)
+      const canvasBox = container.querySelector('.trace-canvas-box');
+      const blockTouchScroll = (e) => {
+        if (e.cancelable) e.preventDefault();
+      };
+      canvasBox.addEventListener('touchstart', blockTouchScroll, { passive: false });
+      canvasBox.addEventListener('touchmove', blockTouchScroll, { passive: false });
+      canvas.addEventListener('touchstart', blockTouchScroll, { passive: false });
+      canvas.addEventListener('touchmove', blockTouchScroll, { passive: false });
+
       // Drawing events (pointer works on both mouse & touch)
       let drawing = false;
       function getPos(e) {
@@ -342,7 +352,7 @@
         e.preventDefault();
         drawing = true;
         hasDrawn = true;
-        canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
         const p = getPos(e);
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
@@ -350,6 +360,9 @@
         ctx.lineJoin = 'round';
         ctx.lineWidth = 16;
         ctx.strokeStyle = strokeColor;
+        // Also draw a dot on single tap
+        ctx.lineTo(p.x + 0.1, p.y + 0.1);
+        ctx.stroke();
       });
 
       canvas.addEventListener('pointermove', (e) => {
