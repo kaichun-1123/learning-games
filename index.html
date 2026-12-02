@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>小小商店算術屋 🛒 買東西學加減法</title>
-  <meta name="description" content="專為 5 歲小朋友設計的買東西學基礎算術網頁小遊戲：認識硬幣、練習加法買東西與當小老闆找零錢！">
+  <title>🌈 小小學習樂園｜3–7 歲互動啟蒙小遊戲</title>
+  <meta name="description" content="專為 3–7 歲小朋友設計的免費網頁學習遊戲樂園：買東西學算術、注音練習、注音拼音、連連看、認識時鐘、規律排排看、記憶翻牌、手指描寫畫板與 ABC 樂園！">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -14,13 +14,13 @@
   <div class="awning" aria-hidden="true"></div>
 
   <div class="app-container">
-    <!-- Top Header -->
+    <!-- Top Bar -->
     <header class="top-bar">
       <div class="brand">
-        <span class="brand-icon" aria-hidden="true">🏪</span>
+        <span class="brand-icon" aria-hidden="true">🌈</span>
         <div>
-          <h1>小小商店算術屋</h1>
-          <p class="subtitle">買東西學數數、加法與找零錢</p>
+          <h1>小小學習樂園</h1>
+          <p class="subtitle">3–7 歲玩中學・注音・算術・邏輯・ABC</p>
         </div>
       </div>
 
@@ -40,141 +40,87 @@
       </div>
     </header>
 
-    <!-- Mode & Difficulty Bar -->
-    <nav class="mode-bar" aria-label="選擇遊戲模式">
-      <div class="mode-tabs" role="tablist">
-        <button class="mode-tab active" data-mode="single" role="tab" aria-selected="true">
-          <span class="tab-icon">🍎</span>
-          <span class="tab-text">認識價錢</span>
-        </button>
-        <button class="mode-tab" data-mode="addition" role="tab" aria-selected="false">
-          <span class="tab-icon">🛍️</span>
-          <span class="tab-text">買兩樣算加法</span>
-        </button>
-        <button class="mode-tab" data-mode="change" role="tab" aria-selected="false">
-          <span class="tab-icon">🪙</span>
-          <span class="tab-text">小老闆找零錢</span>
-        </button>
-      </div>
-
-      <div class="level-toggle" role="group" aria-label="數字範圍">
-        <button class="level-btn active" data-max="10">10 元以內</button>
-        <button class="level-btn" data-max="20">20 元以內</button>
-      </div>
+    <!-- Top Game Switcher Menu -->
+    <nav class="game-nav" id="game-nav" aria-label="切換學習小遊戲">
+      <button class="game-nav-btn active" data-game="shop">
+        <span class="nav-emoji">🛒</span>
+        <span class="nav-title">買東西算術</span>
+      </button>
+      <button class="game-nav-btn" data-game="zhuyin">
+        <span class="nav-emoji">🗣️</span>
+        <span class="nav-title">注音練習</span>
+      </button>
+      <button class="game-nav-btn" data-game="pinyin">
+        <span class="nav-emoji">🧩</span>
+        <span class="nav-title">注音拼音</span>
+      </button>
+      <button class="game-nav-btn" data-game="match">
+        <span class="nav-emoji">🔗</span>
+        <span class="nav-title">趣味連連看</span>
+      </button>
+      <button class="game-nav-btn" data-game="clock">
+        <span class="nav-emoji">⏰</span>
+        <span class="nav-title">認識時鐘</span>
+      </button>
+      <button class="game-nav-btn" data-game="pattern">
+        <span class="nav-emoji">🔮</span>
+        <span class="nav-title">規律排排看</span>
+      </button>
+      <button class="game-nav-btn" data-game="memory">
+        <span class="nav-emoji">🃏</span>
+        <span class="nav-title">記憶翻牌</span>
+      </button>
+      <button class="game-nav-btn" data-game="trace">
+        <span class="nav-emoji">✏️</span>
+        <span class="nav-title">手指描寫</span>
+      </button>
+      <button class="game-nav-btn" data-game="abc">
+        <span class="nav-emoji">🔤</span>
+        <span class="nav-title">ABC 樂園</span>
+      </button>
     </nav>
 
-    <!-- Main Shop Stage -->
-    <main class="shop-stage">
-      <!-- Customer & Speech Bubble -->
-      <section class="customer-area" aria-live="polite">
-        <div class="customer-avatar" id="customer-avatar" aria-hidden="true">🐻</div>
-        <div class="speech-bubble">
-          <p id="prompt-text">歡迎來到小小商店！</p>
-          <div class="speech-actions">
-            <button id="btn-speak-again" class="mini-pill" title="再聽一次題目">
-              🔈 再聽一次
-            </button>
-            <button id="btn-hint" class="mini-pill hint-pill" title="顯示數數小圓點提示">
-              💡 數數提示
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Counter: Items Display -->
-      <section class="counter-display" id="counter-display" aria-label="商品櫃台">
-        <!-- Rendered dynamically by game.js -->
-      </section>
-
-      <!-- Visual Hint Dots (Hidden until toggled) -->
-      <section class="hint-panel hidden" id="hint-panel" aria-label="數數提示區">
-        <!-- Rendered dynamically by game.js -->
-      </section>
-
-      <!-- Payment / Change Tray -->
-      <section class="tray-section" aria-label="付錢與找零盤子">
-        <div class="tray-header">
-          <span class="tray-title" id="tray-title">🪙 把硬幣放進盤子裡付錢</span>
-          <div class="tray-total-wrap">
-            <span>盤子裡有：</span>
-            <strong class="tray-total" id="tray-total">0</strong>
-            <span>元</span>
-          </div>
-        </div>
-
-        <div class="coin-tray" id="coin-tray" aria-label="已放入的硬幣，點一下可以拿回">
-          <span class="tray-placeholder" id="tray-placeholder">點下面的硬幣放進來 👆</span>
-        </div>
-
-        <div class="feedback-banner" id="feedback-banner" aria-live="assertive"></div>
-      </section>
-
-      <!-- Wallet & Action Controls -->
-      <section class="wallet-section" aria-label="錢包與操作按鈕">
-        <div class="wallet-coins" id="wallet-coins">
-          <button class="coin-btn coin-1" data-value="1" aria-label="放 1 元硬幣">
-            <span class="coin-face">
-              <span class="coin-num">1</span>
-              <span class="coin-unit">元</span>
-            </span>
-          </button>
-          <button class="coin-btn coin-5" data-value="5" aria-label="放 5 元硬幣">
-            <span class="coin-face">
-              <span class="coin-num">5</span>
-              <span class="coin-unit">元</span>
-            </span>
-          </button>
-          <button class="coin-btn coin-10" data-value="10" aria-label="放 10 元硬幣">
-            <span class="coin-face">
-              <span class="coin-num">10</span>
-              <span class="coin-unit">元</span>
-            </span>
-          </button>
-        </div>
-
-        <div class="action-buttons">
-          <button id="btn-clear" class="action-btn btn-secondary">
-            <span>↩️</span> 清空重放
-          </button>
-          <button id="btn-check" class="action-btn btn-primary">
-            <span>✨</span> <span id="btn-check-label">結帳付錢！</span>
-          </button>
-        </div>
-      </section>
+    <!-- Active Game Mount Area -->
+    <main id="game-stage" class="game-stage" aria-live="polite">
+      <!-- Dynamically rendered by the selected game module -->
     </main>
   </div>
 
-  <!-- Celebration Modal -->
+  <!-- Shared Celebration Modal -->
   <div class="modal-overlay hidden" id="celebration-modal" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
     <div class="modal-card celebration-card">
       <div class="celebration-emoji" id="celebration-emoji">🎉</div>
-      <h2 id="celebration-title">太棒了！算對囉！</h2>
+      <h2 id="celebration-title">太棒了！答對囉！</h2>
       <p class="celebration-equation" id="celebration-equation"></p>
-      <p class="celebration-msg" id="celebration-msg">小熊開心地把東西帶回家了！</p>
-      <div class="reward-stars">⭐ +1 顆星星</div>
-      <button id="btn-next" class="action-btn btn-primary btn-large">
-        下一位客人 ➡️
+      <p class="celebration-msg" id="celebration-msg"></p>
+      <div class="reward-stars" id="celebration-stars">⭐ +1 顆星星</div>
+      <button id="btn-celebration-next" class="action-btn btn-primary btn-large">
+        下一題 ➡️
       </button>
     </div>
   </div>
 
-  <!-- Sticker Book Modal -->
+  <!-- Shared Sticker Book Modal -->
   <div class="modal-overlay hidden" id="sticker-modal" role="dialog" aria-modal="true" aria-labelledby="sticker-title">
     <div class="modal-card sticker-card">
       <div class="modal-header">
-        <h2 id="sticker-title">🌟 我的小店長貼紙本</h2>
+        <h2 id="sticker-title">🌟 我的小小博士貼紙本</h2>
         <button id="btn-close-stickers" class="close-btn" aria-label="關閉">✕</button>
       </div>
-      <p class="sticker-desc">每完成 3 題就會解鎖一張新貼紙喔！目前收集了 <strong id="sticker-star-total">0</strong> 顆星星。</p>
-      <div class="sticker-grid" id="sticker-grid">
-        <!-- Rendered dynamically -->
-      </div>
+      <p class="sticker-desc">玩任何小遊戲都能收集星星，每 3 顆解鎖一張新貼紙！目前已有 <strong id="sticker-star-total">0</strong> 顆星星。</p>
+      <div class="sticker-grid" id="sticker-grid"></div>
     </div>
   </div>
 
   <!-- Confetti Canvas -->
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="game.js"></script>
+  <!-- Core & Game Modules -->
+  <script src="shared.js"></script>
+  <script src="games/shop.js"></script>
+  <script src="games/zhuyin.js"></script>
+  <script src="games/match-pattern-memory.js"></script>
+  <script src="games/clock-trace-abc.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
