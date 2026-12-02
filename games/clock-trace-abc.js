@@ -533,12 +533,172 @@
       userCanvas.height = 320;
       const userCtx = userCanvas.getContext('2d');
 
+      const GLYPH_FONT = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
+      const measureCanvas = document.createElement('canvas');
+      measureCanvas.width = 320;
+      measureCanvas.height = 320;
+      const measureCtx = measureCanvas.getContext('2d');
+      const fittedStrokeCache = {};
+
       function getCurrentChar() {
         return TRACE_SETS[setKey][charIndex];
       }
 
-      function getStrokes(ch) {
+      function getRawStrokes(ch) {
         return (App.TRACE_STROKES && App.TRACE_STROKES[ch]) || [];
+      }
+
+      function resampleStroke(pts, step = 16) {
+        if (pts.length < 2) return pts.slice();
+        const out = [{ x: pts[0][0], y: pts[0][1], corner: true }];
+        for (let i = 1; i < pts.length; i++) {
+          const x0 = pts[i - 1][0], y0 = pts[i - 1][1];
+          const x1 = pts[i][0], y1 = pts[i][1];
+          const seg = Math.hypot(x1 - x0, y1 - y0);
+          const steps = Math.max(1, Math.round(seg / step));
+          let isCorner = i === pts.length - 1;
+          if (!isCorner) {
+            const x2 = pts[i + 1][0], y2 = pts[i + 1][1];
+            const a1 = Math.atan2(y1 - y0, x1 - x0);
+            const a2 = Math.atan2(y2 - y1, x2 - x1);
+            let diff = Math.abs(a2 - a1);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff > 0.55) isCorner = true;
+          }
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            out.push({
+              x: x0 + (x1 - x0) * t,
+              y: y0 + (y1 - y0) * t,
+              corner: s === steps && isCorner
+            });
+          }
+        }
+        return out;
+      }
+
+      // Measure the real rendered font glyph and fit + snap stroke centerlines cleanly inside it
+      function getStrokes(ch) {
+        if (fittedStrokeCache[ch]) return fittedStrokeCache[ch];
+        const raw = getRawStrokes(ch);
+        if (!raw.length) return [];
+
+        const size = 320;
+        measureCtx.clearRect(0, 0, size, size);
+        measureCtx.font = GLYPH_FONT;
+        measureCtx.textAlign = 'center';
+        measureCtx.textBaseline = 'middle';
+        measureCtx.fillStyle = '#000';
+        measureCtx.fillText(ch, 160, 168);
+
+        const data = measureCtx.getImageData(0, 0, size, size).data;
+        const isInk = (x, y) => {
+          const xi = Math.round(x);
+          const yi = Math.round(y);
+          if (xi < 0 || xi >= size || yi < 0 || yi >= size) return false;
+          return data[(yi * size + xi) * 4 + 3] > 110;
+        };
+
+        let gMinX = size, gMaxX = 0, gMinY = size, gMaxY = 0;
+        for (let y = 0; y < size; y += 2) {
+          for (let x = 0; x < size; x += 2) {
+            if (data[(y * size + x) * 4 + 3] > 110) {
+              if (x < gMinX) gMinX = x;
+              if (x > gMaxX) gMaxX = x;
+              if (y < gMinY) gMinY = y;
+              if (y > gMaxY) gMaxY = y;
+            }
+          }
+        }
+        if (gMaxX <= gMinX || gMaxY <= gMinY) return raw;
+
+        let sMinX = size, sMaxX = 0, sMinY = size, sMaxY = 0;
+        raw.forEach((pts) => pts.forEach(([x, y]) => {
+          if (x < sMinX) sMinX = x;
+          if (x > sMaxX) sMaxX = x;
+          if (y < sMinY) sMinY = y;
+          if (y > sMaxY) sMaxY = y;
+        }));
+
+        const gSpanX = gMaxX - gMinX;
+        const gSpanY = gMaxY - gMinY;
+        const sSpanX = sMaxX - sMinX;
+        const sSpanY = sMaxY - sMinY;
+        const insetX = Math.min(11, gSpanX * 0.22);
+        const insetY = Math.min(11, gSpanY * 0.22);
+
+        const mapPt = ([x, y]) => {
+          const fx = sSpanX > 16
+            ? (gMinX + insetX) + ((x - sMinX) / sSpanX) * Math.max(4, gSpanX - 2 * insetX)
+            : (gMinX + gMaxX) / 2;
+          const fy = sSpanY > 16
+            ? (gMinY + insetY) + ((y - sMinY) / sSpanY) * Math.max(4, gSpanY - 2 * insetY)
+            : (gMinY + gMaxY) / 2;
+          return [fx, fy];
+        };
+
+        function snapToInkCenter(px, py) {
+          let anchorX = px;
+          let anchorY = py;
+          if (!isInk(px, py)) {
+            let found = false;
+            for (let r = 2; r <= 28 && !found; r += 2) {
+              for (let a = 0; a < 16; a++) {
+                const rad = (a * Math.PI) / 8;
+                const nx = px + Math.cos(rad) * r;
+                const ny = py + Math.sin(rad) * r;
+                if (isInk(nx, ny)) {
+                  anchorX = nx;
+                  anchorY = ny;
+                  found = true;
+                  break;
+                }
+              }
+            }
+            if (!found) return [px, py];
+          }
+          // Compute local ink centroid within a small window to sit cleanly at stroke center
+          let sumX = 0, sumY = 0, cnt = 0;
+          const rad = 11;
+          for (let dy = -rad; dy <= rad; dy += 2) {
+            for (let dx = -rad; dx <= rad; dx += 2) {
+              if (dx * dx + dy * dy > rad * rad) continue;
+              const nx = anchorX + dx;
+              const ny = anchorY + dy;
+              if (isInk(nx, ny)) {
+                sumX += nx;
+                sumY += ny;
+                cnt += 1;
+              }
+            }
+          }
+          if (cnt > 0) {
+            const cx = sumX / cnt;
+            const cy = sumY / cnt;
+            if (isInk(cx, cy)) return [cx, cy];
+          }
+          return [anchorX, anchorY];
+        }
+
+        const fitted = raw.map((stroke) => {
+          const mapped = stroke.map(mapPt);
+          const dense = resampleStroke(mapped, 16);
+          const snapped = dense.map((pt) => {
+            const [sx, sy] = snapToInkCenter(pt.x, pt.y);
+            return { x: sx, y: sy, corner: pt.corner };
+          });
+          // Gentle smoothing pass on non-corner interior points to keep curves silky
+          const smooth = snapped.map((pt, idx) => {
+            if (pt.corner || idx === 0 || idx === snapped.length - 1) return [pt.x, pt.y];
+            const nx = snapped[idx - 1].x * 0.22 + pt.x * 0.56 + snapped[idx + 1].x * 0.22;
+            const ny = snapped[idx - 1].y * 0.22 + pt.y * 0.56 + snapped[idx + 1].y * 0.22;
+            return isInk(nx, ny) ? [nx, ny] : [pt.x, pt.y];
+          });
+          return smooth;
+        });
+
+        fittedStrokeCache[ch] = fitted;
+        return fitted;
       }
 
       function setTraceFeedback(msg, type = '') {
@@ -664,60 +824,36 @@
         demoRaf = requestAnimationFrame(tick);
       }
 
-      function strokeAllPaths(targetCtx, strokes, width, color) {
-        targetCtx.save();
-        targetCtx.strokeStyle = color;
-        targetCtx.lineWidth = width;
-        targetCtx.lineCap = 'round';
-        targetCtx.lineJoin = 'round';
-        strokes.forEach((pts) => {
-          if (!pts.length) return;
-          targetCtx.beginPath();
-          targetCtx.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) {
-            targetCtx.lineTo(pts[i][0], pts[i][1]);
-          }
-          targetCtx.stroke();
-        });
-        targetCtx.restore();
-      }
-
       function evaluateDrawing(ch) {
         const size = 320;
-        const strokes = getStrokes(ch);
+        const tolWidth = strictness === 'easy' ? 46 : 30;
 
-        // 1. Core target glyph (rendered from the exact same stroke paths shown on canvas)
+        // 1. Core target glyph (real font)
         const coreCanvas = document.createElement('canvas');
         coreCanvas.width = size;
         coreCanvas.height = size;
         const coreCtx = coreCanvas.getContext('2d');
+        coreCtx.font = GLYPH_FONT;
+        coreCtx.textAlign = 'center';
+        coreCtx.textBaseline = 'middle';
+        coreCtx.fillStyle = '#000';
+        coreCtx.fillText(ch, 160, 168);
 
-        // 2. Allowed tolerance zone
+        // 2. Allowed tolerance zone around real font glyph
         const maskCanvas = document.createElement('canvas');
         maskCanvas.width = size;
         maskCanvas.height = size;
         const maskCtx = maskCanvas.getContext('2d');
-
-        if (strokes.length) {
-          strokeAllPaths(coreCtx, strokes, 26, '#000');
-          strokeAllPaths(maskCtx, strokes, strictness === 'easy' ? 76 : 54, '#000');
-        } else {
-          const tolWidth = strictness === 'easy' ? 46 : 30;
-          [coreCtx, maskCtx].forEach((c, idx) => {
-            c.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
-            c.textAlign = 'center';
-            c.textBaseline = 'middle';
-            c.fillStyle = '#000';
-            if (idx === 1) {
-              c.lineJoin = 'round';
-              c.lineCap = 'round';
-              c.lineWidth = tolWidth;
-              c.strokeStyle = '#000';
-              c.strokeText(ch, 160, 168);
-            }
-            c.fillText(ch, 160, 168);
-          });
-        }
+        maskCtx.font = GLYPH_FONT;
+        maskCtx.textAlign = 'center';
+        maskCtx.textBaseline = 'middle';
+        maskCtx.lineJoin = 'round';
+        maskCtx.lineCap = 'round';
+        maskCtx.lineWidth = tolWidth;
+        maskCtx.strokeStyle = '#000';
+        maskCtx.fillStyle = '#000';
+        maskCtx.strokeText(ch, 160, 168);
+        maskCtx.fillText(ch, 160, 168);
 
         // 3. Compare user strokes vs core & tolerance mask
         const userData = userCtx.getImageData(0, 0, size, size).data;
@@ -756,7 +892,7 @@
         const coverage = corePixels > 0 ? coreCovered / corePixels : 0;
 
         const minAcc = strictness === 'easy' ? 0.50 : 0.62;
-        const minCov = strictness === 'easy' ? 0.32 : 0.46;
+        const minCov = strictness === 'easy' ? 0.30 : 0.44;
 
         if (accuracy < minAcc) {
           return { ok: false, reason: 'outside', accuracy, coverage };
@@ -766,12 +902,6 @@
         }
         return { ok: true, accuracy, coverage };
       }
-
-      // Reusable offscreen canvas for clean hollow stroke-union glyph contour
-      const trackCanvas = document.createElement('canvas');
-      trackCanvas.width = 320;
-      trackCanvas.height = 320;
-      const trackCtx = trackCanvas.getContext('2d');
 
       function drawGuideLayer() {
         const ch = getCurrentChar();
@@ -791,35 +921,20 @@
         guideCtx.stroke();
         guideCtx.restore();
 
-        // Draw hollow rounded guide channel directly from TRACE_STROKES so arrows/numbers align 100% inside
-        if (strokes.length) {
-          // 1. Soft warm fill channel (union of all strokes without double-opacity overlaps)
-          trackCtx.clearRect(0, 0, 320, 320);
-          strokeAllPaths(trackCtx, strokes, 38, '#DFC4A3');
-          guideCtx.save();
-          guideCtx.globalAlpha = 0.34;
-          guideCtx.drawImage(trackCanvas, 0, 0);
-          guideCtx.restore();
+        // Authentic real-font dashed guide glyph (canonical typography, zero distortion)
+        guideCtx.save();
+        guideCtx.font = GLYPH_FONT;
+        guideCtx.textAlign = 'center';
+        guideCtx.textBaseline = 'middle';
+        guideCtx.fillStyle = 'rgba(210, 190, 165, 0.34)';
+        guideCtx.fillText(ch, 160, 168);
+        guideCtx.setLineDash([7, 7]);
+        guideCtx.strokeStyle = '#D0A982';
+        guideCtx.lineWidth = 3;
+        guideCtx.strokeText(ch, 160, 168);
+        guideCtx.restore();
 
-          // 2. Crisp clean outer contour around the whole glyph union
-          trackCtx.clearRect(0, 0, 320, 320);
-          strokeAllPaths(trackCtx, strokes, 42, '#C9A27B');
-          trackCtx.save();
-          trackCtx.globalCompositeOperation = 'destination-out';
-          strokeAllPaths(trackCtx, strokes, 36, '#000');
-          trackCtx.restore();
-          guideCtx.drawImage(trackCanvas, 0, 0);
-        } else {
-          guideCtx.save();
-          guideCtx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
-          guideCtx.textAlign = 'center';
-          guideCtx.textBaseline = 'middle';
-          guideCtx.fillStyle = 'rgba(210, 190, 165, 0.32)';
-          guideCtx.fillText(ch, 160, 168);
-          guideCtx.restore();
-        }
-
-        // Stroke-order numbers, dashed guide paths, and direction arrows centered inside the channel
+        // Auto-fitted stroke-order numbers, dashed guide paths, and direction arrows inside the real glyph
         if (showStrokeHints && strokes.length) {
           strokes.forEach((pts, idx) => {
             const color = STROKE_HINT_COLORS[idx % STROKE_HINT_COLORS.length];
@@ -838,20 +953,23 @@
             const fracs = len > 190 ? [0.44, 0.86] : [0.68];
             fracs.forEach((f) => {
               const sample = samplePointAt(pts, len * f);
-              drawArrowHead(guideCtx, sample.x, sample.y, sample.angle, color, 10);
+              drawArrowHead(guideCtx, sample.x, sample.y, sample.angle, color, 9.5);
             });
           });
 
           const usedOffsets = [];
           strokes.forEach((pts, idx) => {
             const color = STROKE_HINT_COLORS[idx % STROKE_HINT_COLORS.length];
+            const len = strokeLength(pts);
             let bx = pts[0][0];
             let by = pts[0][1];
-            for (const prev of usedOffsets) {
-              if (Math.hypot(bx - prev[0], by - prev[1]) < 22) {
-                bx += 18;
-                by -= 12;
-              }
+            // If another stroke starts at the same corner (e.g. A, 5, 4, E), slide along this stroke so the badge stays inside the glyph
+            let slideDist = 0;
+            while (usedOffsets.some((prev) => Math.hypot(bx - prev[0], by - prev[1]) < 22) && slideDist < Math.min(48, len * 0.5)) {
+              slideDist += 22;
+              const s = samplePointAt(pts, slideDist);
+              bx = s.x;
+              by = s.y;
             }
             usedOffsets.push([bx, by]);
             drawStartBadge(guideCtx, bx, by, idx + 1, color);
@@ -1043,7 +1161,17 @@
       renderPicker();
       resetCanvas();
 
+      let unmounted = false;
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (unmounted) return;
+          Object.keys(fittedStrokeCache).forEach((k) => delete fittedStrokeCache[k]);
+          drawGuideLayer();
+        });
+      }
+
       return () => {
+        unmounted = true;
         stopDemo();
       };
     }
