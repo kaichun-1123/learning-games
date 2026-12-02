@@ -208,4 +208,11 @@
   const initialHash = location.hash.replace('#', '');
   const startId = App.games[initialHash] ? initialHash : 'shop';
   switchGame(startId, true);
+
+  // Register PWA Service Worker (works on HTTPS & localhost)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js?v=__BUILD_VER__').catch(() => {});
+    });
+  }
 })();
