@@ -2,8 +2,25 @@
   'use strict';
 
   const STORAGE_KEY = 'little_shop_math_stars_v1';
+  const PROFILES_KEY = 'little_shop_profiles_v1';
   const VOICE_URI_KEY = 'little_shop_voice_uri_v1';
   const VOICE_RATE_KEY = 'little_shop_voice_rate_v1';
+  const ZHUYIN_VOL_KEY = 'little_shop_zhuyin_vol_v1';
+
+  const AVATARS = [
+    { emoji: '🐰', defaultName: '小兔寶' },
+    { emoji: '🐻', defaultName: '小熊寶' },
+    { emoji: '🐱', defaultName: '小貓咪' },
+    { emoji: '🐶', defaultName: '小狗狗' },
+    { emoji: '🦄', defaultName: '獨角獸' },
+    { emoji: '🦁', defaultName: '小獅子' },
+    { emoji: '🐼', defaultName: '小熊貓' },
+    { emoji: '🦊', defaultName: '小狐狸' },
+    { emoji: '🐸', defaultName: '小青蛙' },
+    { emoji: '🐧', defaultName: '小企鵝' },
+    { emoji: '🦖', defaultName: '小恐龍' },
+    { emoji: '🦋', defaultName: '小蝴蝶' }
+  ];
 
   const STICKERS = [
     { icon: '🌟', name: '好奇小寶寶', stars: 3 },
@@ -37,8 +54,122 @@
     }
   }
 
+  // --- Multi-User Profile Storage ---
+  let legacyStars = Math.max(0, parseInt(safeGet(STORAGE_KEY, '0'), 10) || 0);
+  let profileStore = loadProfileStore();
+
+  function loadProfileStore() {
+    try {
+      const raw = safeGet(PROFILES_KEY, '');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.profiles)) {
+          const cleanProfiles = parsed.profiles
+            .filter((p) => p && typeof p.id === 'string')
+            .map((p) => ({
+              id: p.id,
+              name: String(p.name || '小朋友').slice(0, 12),
+              avatar: String(p.avatar || '🐰'),
+              stars: Math.max(0, parseInt(p.stars, 10) || 0)
+            }));
+          const activeId = cleanProfiles.some((p) => p.id === parsed.activeId)
+            ? parsed.activeId
+            : (cleanProfiles[0] ? cleanProfiles[0].id : null);
+          return { activeId, profiles: cleanProfiles };
+        }
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return { activeId: null, profiles: [] };
+  }
+
+  function saveProfileStore() {
+    try {
+      safeSet(PROFILES_KEY, JSON.stringify(profileStore));
+    } catch {
+      // ignore
+    }
+    const active = getActiveProfile();
+    state.stars = active ? active.stars : legacyStars;
+    state.activeProfileId = active ? active.id : null;
+    safeSet(STORAGE_KEY, state.stars);
+  }
+
+  function getProfiles() {
+    return profileStore.profiles.slice();
+  }
+
+  function getActiveProfile() {
+    if (!profileStore.profiles.length) return null;
+    return profileStore.profiles.find((p) => p.id === profileStore.activeId) || profileStore.profiles[0];
+  }
+
+  function getLegacyStars() {
+    return profileStore.profiles.length === 0 ? legacyStars : 0;
+  }
+
+  function createProfileId() {
+    return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function addProfile({ avatar = '🐰', name = '' } = {}) {
+    const preset = AVATARS.find((a) => a.emoji === avatar);
+    const trimmed = String(name || '').trim().slice(0, 12);
+    const finalName = trimmed || (preset ? preset.defaultName : `小朋友 ${profileStore.profiles.length + 1}`);
+    const initialStars = profileStore.profiles.length === 0 ? legacyStars : 0;
+    const profile = {
+      id: createProfileId(),
+      name: finalName,
+      avatar,
+      stars: initialStars
+    };
+    profileStore.profiles.push(profile);
+    profileStore.activeId = profile.id;
+    legacyStars = 0;
+    saveProfileStore();
+    updateStarUI();
+    return profile;
+  }
+
+  function selectProfile(id) {
+    const found = profileStore.profiles.find((p) => p.id === id);
+    if (!found) return null;
+    profileStore.activeId = found.id;
+    saveProfileStore();
+    updateStarUI();
+    return found;
+  }
+
+  function updateProfile(id, { avatar, name } = {}) {
+    const found = profileStore.profiles.find((p) => p.id === id);
+    if (!found) return null;
+    if (avatar) found.avatar = String(avatar);
+    if (typeof name === 'string') {
+      const trimmed = name.trim().slice(0, 12);
+      if (trimmed) found.name = trimmed;
+    }
+    saveProfileStore();
+    updateStarUI();
+    return found;
+  }
+
+  function deleteProfile(id) {
+    const idx = profileStore.profiles.findIndex((p) => p.id === id);
+    if (idx === -1) return false;
+    profileStore.profiles.splice(idx, 1);
+    if (profileStore.activeId === id) {
+      profileStore.activeId = profileStore.profiles[0] ? profileStore.profiles[0].id : null;
+    }
+    saveProfileStore();
+    updateStarUI();
+    return true;
+  }
+
   // --- Audio Engine (Web Audio API) ---
   let audioCtx = null;
+  let zhuyinCompressor = null;
+
   function getAudioCtx() {
     if (!audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -50,13 +181,36 @@
     return audioCtx;
   }
 
+  function getZhuyinOutputNode(ctx) {
+    if (!zhuyinCompressor || zhuyinCompressor.context !== ctx) {
+      zhuyinCompressor = ctx.createDynamicsCompressor();
+      zhuyinCompressor.threshold.setValueAtTime(-6, ctx.currentTime);
+      zhuyinCompressor.knee.setValueAtTime(12, ctx.currentTime);
+      zhuyinCompressor.ratio.setValueAtTime(6, ctx.currentTime);
+      zhuyinCompressor.attack.setValueAtTime(0.003, ctx.currentTime);
+      zhuyinCompressor.release.setValueAtTime(0.15, ctx.currentTime);
+      zhuyinCompressor.connect(ctx.destination);
+    }
+    return zhuyinCompressor;
+  }
+
+  const initialActive = getActiveProfile();
+  const savedZhuyinVol = safeGet(ZHUYIN_VOL_KEY, 'loud');
   const state = {
     soundEnabled: true,
     voiceEnabled: true,
-    stars: Math.max(0, parseInt(safeGet(STORAGE_KEY, '0'), 10) || 0),
+    stars: initialActive ? initialActive.stars : legacyStars,
+    activeProfileId: initialActive ? initialActive.id : null,
     selectedVoiceURI: safeGet(VOICE_URI_KEY, ''),
-    speechRate: parseFloat(safeGet(VOICE_RATE_KEY, '0.88')) || 0.88
+    speechRate: parseFloat(safeGet(VOICE_RATE_KEY, '0.88')) || 0.88,
+    zhuyinVolume: ['normal', 'loud', 'extra'].includes(savedZhuyinVol) ? savedZhuyinVol : 'loud'
   };
+
+  function setZhuyinVolume(mode) {
+    if (!['normal', 'loud', 'extra'].includes(mode)) return;
+    state.zhuyinVolume = mode;
+    safeSet(ZHUYIN_VOL_KEY, mode);
+  }
 
   function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
     if (!state.soundEnabled) return;
@@ -159,6 +313,17 @@
     safeSet(VOICE_RATE_KEY, rate);
   }
 
+  // Strip emojis / pictographs so mobile TTS won't read "香蕉 🍌" as "香蕉 香蕉"
+  function sanitizeSpeechText(text) {
+    if (!text) return '';
+    return String(text)
+      .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/「\s+/g, '「')
+      .replace(/\s+」/g, '」')
+      .trim();
+  }
+
   // Unlock iOS Safari / mobile speechSynthesis synchronously inside a user tap gesture
   function unlockSpeech() {
     if (!('speechSynthesis' in window)) return;
@@ -174,12 +339,25 @@
   }
 
   // --- Official MOE Zhuyin Audio Player (ㄅ U+3105 -> F1.wav ... ㄩ U+3129 -> F37.wav) ---
+  // Uses Web Audio API runtime peak normalization + GainNode + Compressor so original CC BY-ND WAVs remain untouched
   let activeAudio = null;
+  let activeSourceNode = null;
   let audioSeqToken = 0;
   const zhuyinAudioCache = {};
+  const zhuyinBufferCache = {}; // idx -> Promise<{ buffer, peak }>
 
   function stopZhuyinAudio() {
     audioSeqToken += 1;
+    if (activeSourceNode) {
+      try {
+        activeSourceNode.onended = null;
+        activeSourceNode.stop();
+        activeSourceNode.disconnect();
+      } catch {
+        // ignore
+      }
+      activeSourceNode = null;
+    }
     if (activeAudio) {
       try {
         activeAudio.onended = null;
@@ -193,12 +371,75 @@
     }
   }
 
+  function computeBufferPeak(buffer) {
+    let peak = 0;
+    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+      const data = buffer.getChannelData(ch);
+      for (let i = 0; i < data.length; i += 4) {
+        const v = Math.abs(data[i]);
+        if (v > peak) peak = v;
+      }
+    }
+    return peak > 0.01 ? peak : 0.3;
+  }
+
+  function loadZhuyinBuffer(idx, ctx) {
+    if (!zhuyinBufferCache[idx]) {
+      const src = `audio/zhuyin/F${idx}.wav`;
+      zhuyinBufferCache[idx] = fetch(src)
+        .then((res) => {
+          if (!res.ok) throw new Error('Audio fetch failed');
+          return res.arrayBuffer();
+        })
+        .then((arr) => ctx.decodeAudioData(arr))
+        .then((buffer) => ({ buffer, peak: computeBufferPeak(buffer) }))
+        .catch((err) => {
+          delete zhuyinBufferCache[idx];
+          throw err;
+        });
+    }
+    return zhuyinBufferCache[idx];
+  }
+
+  function getZhuyinTargetGain(peak) {
+    if (state.zhuyinVolume === 'normal') {
+      return 1.25;
+    }
+    // Runtime normalization: bring quiet MOE recordings (~0.17-0.37 peak) up to clear listening loudness
+    const targetPeak = state.zhuyinVolume === 'extra' ? 1.45 : 0.96;
+    return Math.min(6.0, Math.max(1.5, targetPeak / peak));
+  }
+
+  function playZhuyinFallbackElement(idx, symbol, force, myToken, finish) {
+    const src = `audio/zhuyin/F${idx}.wav`;
+    let audio = zhuyinAudioCache[idx];
+    if (!audio) {
+      audio = new Audio(src);
+      zhuyinAudioCache[idx] = audio;
+    }
+    audio.volume = 1.0;
+    audio.currentTime = 0;
+    activeAudio = audio;
+
+    audio.onended = finish;
+    audio.onerror = () => {
+      if (myToken !== audioSeqToken) return;
+      speak(symbol, 'zh-TW', force);
+      finish();
+    };
+    audio.play().catch(() => {
+      if (myToken !== audioSeqToken) return;
+      speak(symbol, 'zh-TW', force);
+      finish();
+    });
+  }
+
   function playZhuyin(symbol, { force = false, onEnded = null } = {}) {
     if (!force && !state.voiceEnabled) {
       if (typeof onEnded === 'function') onEnded();
       return;
     }
-    // Synchronously unlock mobile TTS within the tap gesture so onEnded speech works on iOS Safari!
+    // Synchronously unlock mobile TTS within the tap gesture so onEnded speech works on iOS Safari
     if (typeof onEnded === 'function') {
       unlockSpeech();
     }
@@ -206,37 +447,44 @@
     const code = symbol ? symbol.charCodeAt(0) : 0;
     if (code >= 0x3105 && code <= 0x3129) {
       const idx = code - 0x3105 + 1;
-      const src = `audio/zhuyin/F${idx}.wav`;
       stopZhuyinAudio();
       const myToken = audioSeqToken;
-
-      let audio = zhuyinAudioCache[idx];
-      if (!audio) {
-        audio = new Audio(src);
-        zhuyinAudioCache[idx] = audio;
-      }
-      audio.currentTime = 0;
-      activeAudio = audio;
 
       let done = false;
       const finish = () => {
         if (done || myToken !== audioSeqToken) return;
         done = true;
-        if (activeAudio === audio) activeAudio = null;
+        activeSourceNode = null;
+        if (activeAudio) activeAudio = null;
         if (typeof onEnded === 'function') onEnded();
       };
 
-      audio.onended = finish;
-      audio.onerror = () => {
-        if (myToken !== audioSeqToken) return;
-        speak(symbol, 'zh-TW', force);
-        finish();
-      };
-      audio.play().catch(() => {
-        if (myToken !== audioSeqToken) return;
-        speak(symbol, 'zh-TW', force);
-        finish();
-      });
+      const ctx = getAudioCtx();
+      if (ctx && typeof fetch === 'function' && location.protocol !== 'file:') {
+        loadZhuyinBuffer(idx, ctx)
+          .then(({ buffer, peak }) => {
+            if (myToken !== audioSeqToken) return;
+            if (ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            const gainNode = ctx.createGain();
+            gainNode.gain.setValueAtTime(getZhuyinTargetGain(peak), ctx.currentTime);
+            source.connect(gainNode);
+            gainNode.connect(getZhuyinOutputNode(ctx));
+            activeSourceNode = source;
+            source.onended = finish;
+            source.start(0);
+          })
+          .catch(() => {
+            if (myToken !== audioSeqToken) return;
+            playZhuyinFallbackElement(idx, symbol, force, myToken, finish);
+          });
+        return;
+      }
+
+      playZhuyinFallbackElement(idx, symbol, force, myToken, finish);
       return;
     }
     speak(symbol, 'zh-TW', force);
@@ -245,12 +493,13 @@
 
   function speak(text, lang = 'zh-TW', force = false) {
     if (!force && !state.voiceEnabled) return;
-    if (!('speechSynthesis' in window) || !text) return;
+    const cleanText = sanitizeSpeechText(text);
+    if (!('speechSynthesis' in window) || !cleanText) return;
     try {
       stopZhuyinAudio();
       window.speechSynthesis.cancel();
       window.speechSynthesis.resume();
-      const utter = new SpeechSynthesisUtterance(text);
+      const utter = new SpeechSynthesisUtterance(cleanText);
       utter.lang = lang;
       const voice = pickBestVoice(lang);
       if (voice) {
@@ -277,6 +526,19 @@
   }
 
   // --- Clear Data & Force Reload ---
+  function clearCurrentProfileStars() {
+    const active = getActiveProfile();
+    if (active) {
+      active.stars = 0;
+      saveProfileStore();
+    } else {
+      legacyStars = 0;
+      state.stars = 0;
+      safeSet(STORAGE_KEY, 0);
+    }
+    updateStarUI();
+  }
+
   function clearAllData() {
     try { localStorage.clear(); } catch {}
     try { sessionStorage.clear(); } catch {}
@@ -288,9 +550,13 @@
         }
       });
     } catch {}
+    legacyStars = 0;
+    profileStore = { activeId: null, profiles: [] };
     state.stars = 0;
+    state.activeProfileId = null;
     state.selectedVoiceURI = '';
     state.speechRate = 0.88;
+    state.zhuyinVolume = 'loud';
     updateStarUI();
   }
 
@@ -369,13 +635,31 @@
   let celebrationNextCallback = null;
 
   function updateStarUI() {
-    const el = document.getElementById('star-count');
-    if (el) el.textContent = state.stars;
+    const active = getActiveProfile();
+    state.stars = active ? active.stars : legacyStars;
+    const starEl = document.getElementById('star-count');
+    if (starEl) starEl.textContent = state.stars;
+
+    const avatarEl = document.getElementById('active-avatar-emoji');
+    if (avatarEl) avatarEl.textContent = active ? active.avatar : '👤';
+
+    const nameEl = document.getElementById('active-profile-name');
+    if (nameEl) nameEl.textContent = active ? active.name : '選頭像';
+
+    const homeGreetingAvatar = document.getElementById('home-greeting-avatar');
+    if (homeGreetingAvatar) homeGreetingAvatar.textContent = active ? active.avatar : '🌈';
+
+    const homeGreetingName = document.getElementById('home-greeting-name');
+    if (homeGreetingName) homeGreetingName.textContent = active ? active.name : '小朋友';
   }
 
   function addStar(amount = 1) {
-    state.stars += amount;
-    safeSet(STORAGE_KEY, state.stars);
+    let active = getActiveProfile();
+    if (!active) {
+      active = addProfile({ avatar: AVATARS[0].emoji, name: AVATARS[0].defaultName });
+    }
+    active.stars += amount;
+    saveProfileStore();
     updateStarUI();
   }
 
@@ -414,6 +698,11 @@
   function openStickerBook() {
     const modal = document.getElementById('sticker-modal');
     const grid = document.getElementById('sticker-grid');
+    const active = getActiveProfile();
+    const titleEl = document.getElementById('sticker-title');
+    if (titleEl) {
+      titleEl.textContent = active ? `${active.avatar} ${active.name}的貼紙本` : '🌟 我的小小博士貼紙本';
+    }
     document.getElementById('sticker-star-total').textContent = state.stars;
     grid.innerHTML = '';
 
@@ -457,16 +746,27 @@
   }
 
   window.KidsApp = {
+    AVATARS,
     state,
     sfx,
     speak,
+    sanitizeSpeechText,
     playZhuyin,
+    setZhuyinVolume,
     unlockSpeech,
     stopSpeaking,
     getZhVoices,
     isTaiwanVoice,
     setVoiceURI,
     setSpeechRate,
+    getProfiles,
+    getActiveProfile,
+    getLegacyStars,
+    addProfile,
+    selectProfile,
+    updateProfile,
+    deleteProfile,
+    clearCurrentProfileStars,
     clearAllData,
     forceReloadLatest,
     launchConfetti,

@@ -230,6 +230,92 @@
   };
 
   const CRAYONS = ['#FF4D4F', '#FF8C42', '#52C41A', '#4D96FF', '#9254DE'];
+  const STROKE_HINT_COLORS = ['#FF6B6B', '#13C2C2', '#722ED1', '#FA8C16'];
+
+  function strokeLength(pts) {
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    return total;
+  }
+
+  function samplePointAt(pts, dist) {
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i - 1][0];
+      const dy = pts[i][1] - pts[i - 1][1];
+      const seg = Math.hypot(dx, dy) || 0.001;
+      if (acc + seg >= dist) {
+        const t = Math.max(0, Math.min(1, (dist - acc) / seg));
+        return {
+          x: pts[i - 1][0] + dx * t,
+          y: pts[i - 1][1] + dy * t,
+          angle: Math.atan2(dy, dx)
+        };
+      }
+      acc += seg;
+    }
+    const last = pts[pts.length - 1];
+    const prev = pts[Math.max(0, pts.length - 2)];
+    return {
+      x: last[0],
+      y: last[1],
+      angle: Math.atan2(last[1] - prev[1], last[0] - prev[0])
+    };
+  }
+
+  function drawArrowHead(c, x, y, angle, color, size = 10) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(size * 0.75, 0);
+    c.lineTo(-size * 0.65, -size * 0.58);
+    c.lineTo(-size * 0.35, 0);
+    c.lineTo(-size * 0.65, size * 0.58);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  function drawStartBadge(c, x, y, num, color) {
+    c.save();
+    c.beginPath();
+    c.arc(x, y, 12, 0, Math.PI * 2);
+    c.fillStyle = color;
+    c.fill();
+    c.lineWidth = 2.5;
+    c.strokeStyle = '#FFFFFF';
+    c.stroke();
+    c.fillStyle = '#FFFFFF';
+    c.font = '900 13px "Fredoka", "Noto Sans TC", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(num), x, y + 0.5);
+    c.restore();
+  }
+
+  function drawStrokePathUpTo(c, pts, targetDist) {
+    if (!pts.length) return;
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i - 1][0];
+      const dy = pts[i][1] - pts[i - 1][1];
+      const seg = Math.hypot(dx, dy) || 0.001;
+      if (acc + seg >= targetDist) {
+        const t = Math.max(0, Math.min(1, (targetDist - acc) / seg));
+        c.lineTo(pts[i - 1][0] + dx * t, pts[i - 1][1] + dy * t);
+        break;
+      }
+      c.lineTo(pts[i][0], pts[i][1]);
+      acc += seg;
+    }
+    c.stroke();
+  }
 
   App.registerGame('trace', {
     mount(container) {
@@ -237,7 +323,10 @@
       let charIndex = 0;
       let strokeColor = CRAYONS[0];
       let strictness = 'easy'; // 'easy' (3-4 yrs) | 'standard' (5-7 yrs)
+      let showStrokeHints = true;
       let hasDrawn = false;
+      let demoRaf = null;
+      let demoRunning = false;
 
       container.innerHTML = `
         <div class="mode-bar">
@@ -254,8 +343,16 @@
         <section class="panel-card">
           <div class="trace-wrap">
             <div class="trace-picker" id="trace-picker"></div>
+            <div class="trace-tools-bar">
+              <span class="trace-stroke-badge" id="trace-stroke-count">共 2 筆</span>
+              <button id="trace-demo-btn" class="mini-pill" type="button">▶️ 看筆順示範</button>
+              <button id="trace-hint-toggle" class="mini-pill active" type="button">🔢 筆順提示：開</button>
+              <button id="trace-speak-btn" class="mini-pill" type="button">🔈 聽發音</button>
+            </div>
             <div class="trace-canvas-box">
-              <canvas id="trace-canvas" class="trace-canvas" width="320" height="320"></canvas>
+              <canvas id="trace-guide-canvas" class="trace-layer-canvas trace-guide-layer" width="320" height="320"></canvas>
+              <canvas id="trace-canvas" class="trace-canvas trace-layer-canvas" width="320" height="320"></canvas>
+              <canvas id="trace-demo-canvas" class="trace-layer-canvas trace-demo-layer" width="320" height="320"></canvas>
             </div>
             <div class="crayon-bar" id="crayon-bar"></div>
             <div class="feedback-banner" id="trace-feedback"></div>
@@ -268,10 +365,18 @@
       `;
 
       const picker = container.querySelector('#trace-picker');
+      const guideCanvas = container.querySelector('#trace-guide-canvas');
+      const guideCtx = guideCanvas.getContext('2d');
       const canvas = container.querySelector('#trace-canvas');
       const ctx = canvas.getContext('2d');
+      const demoCanvas = container.querySelector('#trace-demo-canvas');
+      const demoCtx = demoCanvas.getContext('2d');
       const crayonBar = container.querySelector('#crayon-bar');
       const feedbackEl = container.querySelector('#trace-feedback');
+      const strokeCountEl = container.querySelector('#trace-stroke-count');
+      const demoBtn = container.querySelector('#trace-demo-btn');
+      const hintToggleBtn = container.querySelector('#trace-hint-toggle');
+      const speakBtn = container.querySelector('#trace-speak-btn');
 
       // Offscreen canvas recording ONLY the child's strokes for accurate glyph checking
       const userCanvas = document.createElement('canvas');
@@ -279,9 +384,135 @@
       userCanvas.height = 320;
       const userCtx = userCanvas.getContext('2d');
 
+      function getCurrentChar() {
+        return TRACE_SETS[setKey][charIndex];
+      }
+
+      function getStrokes(ch) {
+        return (App.TRACE_STROKES && App.TRACE_STROKES[ch]) || [];
+      }
+
       function setTraceFeedback(msg, type = '') {
         feedbackEl.textContent = msg;
         feedbackEl.className = type ? `feedback-banner ${type}` : 'feedback-banner';
+      }
+
+      function stopDemo() {
+        if (demoRaf) {
+          cancelAnimationFrame(demoRaf);
+          demoRaf = null;
+        }
+        demoRunning = false;
+        demoCtx.clearRect(0, 0, demoCanvas.width, demoCanvas.height);
+        demoBtn.textContent = '▶️ 看筆順示範';
+      }
+
+      function playStrokeDemo() {
+        const ch = getCurrentChar();
+        const strokes = getStrokes(ch);
+        if (!strokes.length) return;
+        stopDemo();
+        demoRunning = true;
+        demoBtn.textContent = '⏹️ 停止示範';
+
+        const lengths = strokes.map(strokeLength);
+        const speedPxPerMs = 0.24;
+        const pauseMs = 300;
+        const durations = lengths.map((len) => Math.max(380, len / speedPxPerMs));
+        let strokeIdx = 0;
+        let strokeStartTime = null;
+        let waitingPause = false;
+        let pauseStartTime = null;
+
+        function tick(ts) {
+          if (!demoRunning) return;
+          if (strokeStartTime === null) strokeStartTime = ts;
+
+          demoCtx.clearRect(0, 0, demoCanvas.width, demoCanvas.height);
+
+          // Draw already completed demo strokes softly
+          for (let i = 0; i < strokeIdx; i++) {
+            const color = STROKE_HINT_COLORS[i % STROKE_HINT_COLORS.length];
+            demoCtx.save();
+            demoCtx.strokeStyle = color;
+            demoCtx.globalAlpha = 0.45;
+            demoCtx.lineWidth = 10;
+            demoCtx.lineCap = 'round';
+            demoCtx.lineJoin = 'round';
+            drawStrokePathUpTo(demoCtx, strokes[i], lengths[i]);
+            demoCtx.restore();
+            drawStartBadge(demoCtx, strokes[i][0][0], strokes[i][0][1], i + 1, color);
+          }
+
+          if (strokeIdx >= strokes.length) {
+            stopDemo();
+            return;
+          }
+
+          const pts = strokes[strokeIdx];
+          const len = lengths[strokeIdx];
+          const color = STROKE_HINT_COLORS[strokeIdx % STROKE_HINT_COLORS.length];
+
+          if (!waitingPause) {
+            const elapsed = ts - strokeStartTime;
+            const progress = Math.min(1, elapsed / durations[strokeIdx]);
+            const curDist = len * progress;
+
+            demoCtx.save();
+            demoCtx.strokeStyle = color;
+            demoCtx.lineWidth = 12;
+            demoCtx.lineCap = 'round';
+            demoCtx.lineJoin = 'round';
+            drawStrokePathUpTo(demoCtx, pts, curDist);
+            demoCtx.restore();
+
+            drawStartBadge(demoCtx, pts[0][0], pts[0][1], strokeIdx + 1, color);
+
+            const tip = samplePointAt(pts, curDist);
+            // Glowing animated pen tip
+            demoCtx.save();
+            demoCtx.beginPath();
+            demoCtx.arc(tip.x, tip.y, 13, 0, Math.PI * 2);
+            demoCtx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            demoCtx.fill();
+            demoCtx.beginPath();
+            demoCtx.arc(tip.x, tip.y, 9, 0, Math.PI * 2);
+            demoCtx.fillStyle = color;
+            demoCtx.fill();
+            demoCtx.restore();
+
+            if (progress >= 1) {
+              waitingPause = true;
+              pauseStartTime = ts;
+            }
+          } else {
+            demoCtx.save();
+            demoCtx.strokeStyle = color;
+            demoCtx.lineWidth = 12;
+            demoCtx.lineCap = 'round';
+            demoCtx.lineJoin = 'round';
+            drawStrokePathUpTo(demoCtx, pts, len);
+            demoCtx.restore();
+            drawStartBadge(demoCtx, pts[0][0], pts[0][1], strokeIdx + 1, color);
+
+            if (ts - pauseStartTime >= pauseMs) {
+              strokeIdx += 1;
+              waitingPause = false;
+              strokeStartTime = ts;
+              if (strokeIdx >= strokes.length) {
+                // Hold full completed demo briefly then finish
+                setTimeout(() => {
+                  if (demoRunning) stopDemo();
+                }, 480);
+                return;
+              }
+            }
+          }
+
+          demoRaf = requestAnimationFrame(tick);
+        }
+
+        demoRaf = requestAnimationFrame(tick);
       }
 
       function evaluateDrawing(ch) {
@@ -315,7 +546,7 @@
         maskCtx.strokeText(ch, 160, 168);
         maskCtx.fillText(ch, 160, 168);
 
-        // 3. Dilated user strokes for coverage check (so a single centered stroke covers the thick font)
+        // 3. Compare user strokes vs core & tolerance mask
         const userData = userCtx.getImageData(0, 0, size, size).data;
         const coreData = coreCtx.getImageData(0, 0, size, size).data;
         const maskData = maskCtx.getImageData(0, 0, size, size).data;
@@ -363,36 +594,88 @@
         return { ok: true, accuracy, coverage };
       }
 
-      function drawGuide() {
-        const ch = TRACE_SETS[setKey][charIndex];
+      function drawGuideLayer() {
+        const ch = getCurrentChar();
+        const strokes = getStrokes(ch);
+        strokeCountEl.textContent = strokes.length ? `共 ${strokes.length} 筆` : '自由描寫';
+
+        guideCtx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
+
+        // Soft 2x2 practice grid lines (田字格)
+        guideCtx.save();
+        guideCtx.strokeStyle = '#F0DEC6';
+        guideCtx.lineWidth = 2;
+        guideCtx.setLineDash([6, 6]);
+        guideCtx.beginPath();
+        guideCtx.moveTo(160, 0); guideCtx.lineTo(160, 320);
+        guideCtx.moveTo(0, 160); guideCtx.lineTo(320, 160);
+        guideCtx.stroke();
+        guideCtx.restore();
+
+        // Big faint guide glyph
+        guideCtx.save();
+        guideCtx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
+        guideCtx.textAlign = 'center';
+        guideCtx.textBaseline = 'middle';
+        guideCtx.fillStyle = 'rgba(210, 190, 165, 0.32)';
+        guideCtx.fillText(ch, 160, 168);
+        guideCtx.setLineDash([7, 7]);
+        guideCtx.strokeStyle = '#D9B99B';
+        guideCtx.lineWidth = 3;
+        guideCtx.strokeText(ch, 160, 168);
+        guideCtx.restore();
+
+        // Stroke-order numbers, dashed guide paths, and direction arrows (Option A)
+        if (showStrokeHints && strokes.length) {
+          // 1. Dashed guide paths & directional arrowheads
+          strokes.forEach((pts, idx) => {
+            const color = STROKE_HINT_COLORS[idx % STROKE_HINT_COLORS.length];
+            const len = strokeLength(pts);
+
+            guideCtx.save();
+            guideCtx.strokeStyle = color;
+            guideCtx.globalAlpha = 0.65;
+            guideCtx.lineWidth = 3;
+            guideCtx.lineCap = 'round';
+            guideCtx.lineJoin = 'round';
+            guideCtx.setLineDash([5, 5]);
+            drawStrokePathUpTo(guideCtx, pts, len);
+            guideCtx.restore();
+
+            // Place 1 arrow for short/medium strokes, 2 arrows for long/curved strokes
+            const fracs = len > 200 ? [0.42, 0.85] : [0.68];
+            fracs.forEach((f) => {
+              const sample = samplePointAt(pts, len * f);
+              drawArrowHead(guideCtx, sample.x, sample.y, sample.angle, color, 10);
+            });
+          });
+
+          // 2. Draw numbered start badges on top so they're never obscured by lines
+          const usedOffsets = [];
+          strokes.forEach((pts, idx) => {
+            const color = STROKE_HINT_COLORS[idx % STROKE_HINT_COLORS.length];
+            let bx = pts[0][0];
+            let by = pts[0][1];
+            // Slightly nudge overlapping start dots (e.g., A / M / E / 4) so every number stays readable
+            for (const prev of usedOffsets) {
+              if (Math.hypot(bx - prev[0], by - prev[1]) < 22) {
+                bx += 18;
+                by -= 12;
+              }
+            }
+            usedOffsets.push([bx, by]);
+            drawStartBadge(guideCtx, bx, by, idx + 1, color);
+          });
+        }
+      }
+
+      function resetCanvas() {
+        stopDemo();
         hasDrawn = false;
         setTraceFeedback('');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         userCtx.clearRect(0, 0, userCanvas.width, userCanvas.height);
-
-        // Soft 2x2 practice grid lines (田字格)
-        ctx.save();
-        ctx.strokeStyle = '#F0DEC6';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath();
-        ctx.moveTo(160, 0); ctx.lineTo(160, 320);
-        ctx.moveTo(0, 160); ctx.lineTo(320, 160);
-        ctx.stroke();
-        ctx.restore();
-
-        // Big faint guide glyph
-        ctx.save();
-        ctx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(210, 190, 165, 0.34)';
-        ctx.fillText(ch, 160, 168);
-        ctx.setLineDash([7, 7]);
-        ctx.strokeStyle = '#D9B99B';
-        ctx.lineWidth = 3;
-        ctx.strokeText(ch, 160, 168);
-        ctx.restore();
+        drawGuideLayer();
       }
 
       function renderPicker() {
@@ -406,12 +689,16 @@
             charIndex = idx;
             App.sfx.pop(700);
             renderPicker();
-            drawGuide();
+            resetCanvas();
             if (setKey === 'zhuyin') App.playZhuyin(ch);
             else App.speak(ch, setKey === 'abc' ? 'en-US' : 'zh-TW');
           });
           picker.appendChild(btn);
         });
+        const activeBtn = picker.querySelector('.trace-char-pill.active');
+        if (activeBtn) {
+          activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
       }
 
       // Crayons
@@ -426,6 +713,26 @@
           crayonBar.querySelectorAll('.crayon-btn').forEach((b) => b.classList.toggle('active', b === btn));
         });
         crayonBar.appendChild(btn);
+      });
+
+      demoBtn.addEventListener('click', () => {
+        App.sfx.pop(740);
+        if (demoRunning) stopDemo();
+        else playStrokeDemo();
+      });
+
+      hintToggleBtn.addEventListener('click', () => {
+        showStrokeHints = !showStrokeHints;
+        App.sfx.pop(700);
+        hintToggleBtn.classList.toggle('active', showStrokeHints);
+        hintToggleBtn.textContent = showStrokeHints ? '🔢 筆順提示：開' : '🔢 筆順提示：關';
+        drawGuideLayer();
+      });
+
+      speakBtn.addEventListener('click', () => {
+        const ch = getCurrentChar();
+        if (setKey === 'zhuyin') App.playZhuyin(ch, { force: true });
+        else App.speak(ch, setKey === 'abc' ? 'en-US' : 'zh-TW', true);
       });
 
       // Prevent mobile page scroll while finger-tracing (crucial for iOS Safari)
@@ -450,6 +757,7 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        if (demoRunning) stopDemo();
         drawing = true;
         hasDrawn = true;
         setTraceFeedback('');
@@ -483,14 +791,14 @@
 
       container.querySelector('#trace-clear').addEventListener('click', () => {
         App.sfx.remove();
-        drawGuide();
+        resetCanvas();
       });
 
       container.querySelector('#trace-done').addEventListener('click', () => {
-        const ch = TRACE_SETS[setKey][charIndex];
+        const ch = getCurrentChar();
         if (!hasDrawn) {
           App.sfx.nudge();
-          const msg = '先用手指跟著虛線描寫一次喔！';
+          const msg = '先用手指跟著筆順虛線描寫一次喔！';
           setTraceFeedback(msg, 'info');
           App.speak(msg);
           return;
@@ -519,7 +827,7 @@
           onNext: () => {
             charIndex = (charIndex + 1) % TRACE_SETS[setKey].length;
             renderPicker();
-            drawGuide();
+            resetCanvas();
           }
         });
       });
@@ -530,7 +838,7 @@
           charIndex = 0;
           container.querySelectorAll('.mode-tab').forEach((t) => t.classList.toggle('active', t === tab));
           renderPicker();
-          drawGuide();
+          resetCanvas();
         });
       });
 
@@ -543,7 +851,11 @@
       });
 
       renderPicker();
-      drawGuide();
+      resetCanvas();
+
+      return () => {
+        stopDemo();
+      };
     }
   });
 

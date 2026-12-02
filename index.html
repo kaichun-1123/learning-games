@@ -26,7 +26,7 @@
   <div class="app-container">
     <!-- Top Bar -->
     <header class="top-bar">
-      <div class="brand">
+      <div class="brand" id="top-brand">
         <span class="brand-icon" aria-hidden="true">🌈</span>
         <div>
           <h1>小小學習樂園</h1>
@@ -34,72 +34,107 @@
         </div>
       </div>
 
+      <div class="top-game-bar hidden" id="top-game-bar">
+        <button id="btn-back-home" class="back-home-btn" type="button" aria-label="回到首頁選單">
+          <span>⬅️</span>
+          <span>首頁</span>
+        </button>
+        <div class="current-game-title" id="current-game-title"></div>
+      </div>
+
       <div class="header-controls">
-        <button id="btn-sound" class="icon-btn active" title="開關音效" aria-label="開關音效">
+        <button id="btn-sound" class="icon-btn active" type="button" title="開關音效" aria-label="開關音效">
           <span class="btn-emoji">🔊</span>
           <span class="btn-label">音效</span>
         </button>
-        <button id="btn-voice" class="icon-btn active" title="開關語音朗讀" aria-label="開關語音朗讀">
+        <button id="btn-voice" class="icon-btn active" type="button" title="開關語音朗讀" aria-label="開關語音朗讀">
           <span class="btn-emoji">🗣️</span>
           <span class="btn-label">朗讀</span>
         </button>
-        <button id="btn-voice-settings" class="icon-btn" title="選擇語音人聲" aria-label="選擇語音人聲">
+        <button id="btn-voice-settings" class="icon-btn" type="button" title="語音與音量設定" aria-label="語音與音量設定">
           <span class="btn-emoji">🎙️</span>
           <span class="btn-label">人聲</span>
         </button>
-        <button id="btn-stickers" class="star-badge" title="查看我的貼紙本與紀錄設定" aria-label="查看我的貼紙本">
+        <button id="btn-profile" class="profile-pill" type="button" title="切換或新增小朋友頭像" aria-label="切換小朋友頭像">
+          <span id="active-avatar-emoji">👤</span>
+          <span id="active-profile-name" class="btn-label">選頭像</span>
+        </button>
+        <button id="btn-stickers" class="star-badge" type="button" title="查看我的貼紙本與紀錄設定" aria-label="查看我的貼紙本">
           <span>⭐</span>
           <span id="star-count">0</span>
         </button>
       </div>
     </header>
 
-    <!-- Top Game Switcher Menu -->
-    <nav class="game-nav" id="game-nav" aria-label="切換學習小遊戲">
-      <button class="game-nav-btn active" data-game="shop">
-        <span class="nav-emoji">🛒</span>
-        <span class="nav-title">買東西算術</span>
-      </button>
-      <button class="game-nav-btn" data-game="fruitcount">
-        <span class="nav-emoji">🍓</span>
-        <span class="nav-title">水果數數看</span>
-      </button>
-      <button class="game-nav-btn" data-game="zhuyin">
-        <span class="nav-emoji">🗣️</span>
-        <span class="nav-title">注音練習</span>
-      </button>
-      <button class="game-nav-btn" data-game="pinyin">
-        <span class="nav-emoji">🧩</span>
-        <span class="nav-title">注音拼音</span>
-      </button>
-      <button class="game-nav-btn" data-game="match">
-        <span class="nav-emoji">🔗</span>
-        <span class="nav-title">趣味連連看</span>
-      </button>
-      <button class="game-nav-btn" data-game="clock">
-        <span class="nav-emoji">⏰</span>
-        <span class="nav-title">認識時鐘</span>
-      </button>
-      <button class="game-nav-btn" data-game="pattern">
-        <span class="nav-emoji">🔮</span>
-        <span class="nav-title">規律排排看</span>
-      </button>
-      <button class="game-nav-btn" data-game="memory">
-        <span class="nav-emoji">🃏</span>
-        <span class="nav-title">記憶翻牌</span>
-      </button>
-      <button class="game-nav-btn" data-game="trace">
-        <span class="nav-emoji">✏️</span>
-        <span class="nav-title">手指描寫</span>
-      </button>
-      <button class="game-nav-btn" data-game="abc">
-        <span class="nav-emoji">🔤</span>
-        <span class="nav-title">ABC 樂園</span>
-      </button>
-    </nav>
+    <!-- Home Menu View -->
+    <section id="home-menu" class="home-menu" aria-label="遊戲首頁選單">
+      <div class="home-welcome">
+        <div class="home-welcome-left">
+          <span class="home-greeting-avatar" id="home-greeting-avatar">🌈</span>
+          <div>
+            <div class="home-greeting-title">嗨，<strong id="home-greeting-name">小朋友</strong>！</div>
+            <div class="home-greeting-sub">點一張卡片，開始今天的學習冒險吧！</div>
+          </div>
+        </div>
+        <button id="btn-home-switch-profile" class="mini-pill" type="button">🔄 換頭像</button>
+      </div>
+
+      <div class="home-grid" id="home-grid">
+        <button class="home-game-card theme-orange" type="button" data-game="shop">
+          <span class="home-card-emoji">🛒</span>
+          <span class="home-card-title">買東西算術</span>
+          <span class="home-card-sub">價錢・加減・找零</span>
+        </button>
+        <button class="home-game-card theme-green" type="button" data-game="fruitcount">
+          <span class="home-card-emoji">🍓</span>
+          <span class="home-card-title">水果數數看</span>
+          <span class="home-card-sub">點數 1–20・找水果</span>
+        </button>
+        <button class="home-game-card theme-amber" type="button" data-game="zhuyin">
+          <span class="home-card-emoji">🗣️</span>
+          <span class="home-card-title">注音練習</span>
+          <span class="home-card-sub">37 符號真人發音</span>
+        </button>
+        <button class="home-game-card theme-blue" type="button" data-game="pinyin">
+          <span class="home-card-emoji">🧩</span>
+          <span class="home-card-title">注音拼音</span>
+          <span class="home-card-sub">聲母・韻母・聲調</span>
+        </button>
+        <button class="home-game-card theme-teal" type="button" data-game="match">
+          <span class="home-card-emoji">🔗</span>
+          <span class="home-card-title">趣味連連看</span>
+          <span class="home-card-sub">動物・注音・算式</span>
+        </button>
+        <button class="home-game-card theme-coral" type="button" data-game="clock">
+          <span class="home-card-emoji">⏰</span>
+          <span class="home-card-title">認識時鐘</span>
+          <span class="home-card-sub">看時間・撥指針</span>
+        </button>
+        <button class="home-game-card theme-purple" type="button" data-game="pattern">
+          <span class="home-card-emoji">🔮</span>
+          <span class="home-card-title">規律排排看</span>
+          <span class="home-card-sub">圖案邏輯推理</span>
+        </button>
+        <button class="home-game-card theme-pink" type="button" data-game="memory">
+          <span class="home-card-emoji">🃏</span>
+          <span class="home-card-title">記憶翻牌</span>
+          <span class="home-card-sub">專注力配對訓練</span>
+        </button>
+        <button class="home-game-card theme-sky" type="button" data-game="trace">
+          <span class="home-card-emoji">✏️</span>
+          <span class="home-card-title">手指描寫</span>
+          <span class="home-card-sub">ㄅㄆㄇ・123・筆順</span>
+        </button>
+        <button class="home-game-card theme-indigo" type="button" data-game="abc">
+          <span class="home-card-emoji">🔤</span>
+          <span class="home-card-title">ABC 樂園</span>
+          <span class="home-card-sub">英文點讀・大小寫</span>
+        </button>
+      </div>
+    </section>
 
     <!-- Active Game Mount Area -->
-    <main id="game-stage" class="game-stage" aria-live="polite"></main>
+    <main id="game-stage" class="game-stage hidden" aria-live="polite"></main>
   </div>
 
   <!-- Shared Celebration Modal -->
@@ -110,7 +145,7 @@
       <p class="celebration-equation" id="celebration-equation"></p>
       <p class="celebration-msg" id="celebration-msg"></p>
       <div class="reward-stars" id="celebration-stars">⭐ +1 顆星星</div>
-      <button id="btn-celebration-next" class="action-btn btn-primary btn-large">
+      <button id="btn-celebration-next" class="action-btn btn-primary btn-large" type="button">
         下一題 ➡️
       </button>
     </div>
@@ -121,13 +156,44 @@
     <div class="modal-card sticker-card">
       <div class="modal-header">
         <h2 id="sticker-title">🌟 我的小小博士貼紙本</h2>
-        <button id="btn-close-stickers" class="close-btn" aria-label="關閉">✕</button>
+        <button id="btn-close-stickers" class="close-btn" type="button" aria-label="關閉">✕</button>
       </div>
       <p class="sticker-desc">玩任何小遊戲都能收集星星，每 3 顆解鎖一張新貼紙！目前已有 <strong id="sticker-star-total">0</strong> 顆星星。</p>
       <div class="sticker-grid" id="sticker-grid"></div>
       <div class="modal-footer-actions">
-        <button id="btn-reload-latest" class="mini-pill">🔄 重載最新版</button>
-        <button id="btn-clear-data" class="mini-pill danger-pill">🗑️ 清除紀錄</button>
+        <button id="btn-reload-latest" class="mini-pill" type="button">🔄 重載最新版</button>
+        <button id="btn-clear-current" class="mini-pill" type="button">🧹 重置目前星星</button>
+        <button id="btn-clear-data" class="mini-pill danger-pill" type="button">🗑️ 清除全部資料</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Picker & Management Modal -->
+  <div class="modal-overlay hidden" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card sticker-card">
+      <div class="modal-header">
+        <h2 id="profile-modal-title">👋 誰要來玩呢？</h2>
+        <button id="btn-close-profile" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="sticker-desc" id="profile-modal-desc">點一下自己的頭像開始玩，每位小朋友的星星 ⭐ 與貼紙都會分開記錄喔！</p>
+      <div class="profile-legacy-note hidden" id="profile-legacy-note"></div>
+
+      <div id="profile-list-wrap">
+        <div class="profile-grid" id="profile-grid"></div>
+        <div class="profile-list-actions">
+          <button id="btn-show-add-profile" class="action-btn btn-primary profile-add-btn" type="button">➕ 新增小朋友</button>
+          <button id="btn-toggle-manage-profiles" class="mini-pill" type="button">⚙️ 管理頭像</button>
+        </div>
+      </div>
+
+      <div id="profile-form" class="profile-form hidden">
+        <div class="profile-form-title" id="profile-form-title">選一個可愛頭像：</div>
+        <div class="avatar-picker-grid" id="avatar-picker-grid"></div>
+        <input id="profile-name-input" class="profile-name-input" type="text" maxlength="12" placeholder="輸入小名（可留白，自動命名）" autocomplete="off">
+        <div class="profile-form-actions">
+          <button id="btn-profile-cancel" class="action-btn btn-secondary" type="button">返回</button>
+          <button id="btn-profile-save" class="action-btn btn-primary" type="button">✨ 開始玩！</button>
+        </div>
       </div>
     </div>
   </div>
@@ -136,17 +202,29 @@
   <div class="modal-overlay hidden" id="voice-modal" role="dialog" aria-modal="true" aria-labelledby="voice-title">
     <div class="modal-card sticker-card">
       <div class="modal-header">
-        <h2 id="voice-title">🎙️ 選擇朗讀人聲</h2>
-        <button id="btn-close-voice" class="close-btn" aria-label="關閉">✕</button>
+        <h2 id="voice-title">🎙️ 語音與音量設定</h2>
+        <button id="btn-close-voice" class="close-btn" type="button" aria-label="關閉">✕</button>
       </div>
-      <p class="sticker-desc">挑選你最喜歡的台灣中文語音（37 個注音符號已固定採用教育部標準真人發音）。</p>
+      <p class="sticker-desc">調整注音發音音量與台灣中文朗讀人聲（37 個注音符號採用教育部標準真人發音）。</p>
+
+      <div class="voice-rate-row">
+        <span>注音音量：</span>
+        <div class="voice-vol-controls">
+          <div class="level-toggle" id="zhuyin-vol-group">
+            <button class="level-btn" type="button" data-vol="normal">標準</button>
+            <button class="level-btn active" type="button" data-vol="loud">放大</button>
+            <button class="level-btn" type="button" data-vol="extra">超大</button>
+          </div>
+          <button id="btn-test-zhuyin-vol" class="mini-pill" type="button">🔊 試聽 ㄅ</button>
+        </div>
+      </div>
 
       <div class="voice-rate-row">
         <span>朗讀語速：</span>
         <div class="level-toggle" id="voice-rate-group">
-          <button class="level-btn" data-rate="0.78">慢一點</button>
-          <button class="level-btn active" data-rate="0.88">標準</button>
-          <button class="level-btn" data-rate="1.05">快一點</button>
+          <button class="level-btn" type="button" data-rate="0.78">慢一點</button>
+          <button class="level-btn active" type="button" data-rate="0.88">標準</button>
+          <button class="level-btn" type="button" data-rate="1.05">快一點</button>
         </div>
       </div>
 
@@ -164,6 +242,7 @@
   <script src="games/fruit-count.js?v=__BUILD_VER__"></script>
   <script src="games/zhuyin.js?v=__BUILD_VER__"></script>
   <script src="games/match-pattern-memory.js?v=__BUILD_VER__"></script>
+  <script src="games/trace-strokes.js?v=__BUILD_VER__"></script>
   <script src="games/clock-trace-abc.js?v=__BUILD_VER__"></script>
   <script src="app.js?v=__BUILD_VER__"></script>
 </body>
