@@ -50,6 +50,7 @@
   // ==================== GAME 2: 注音練習 (zhuyin) ====================
   App.registerGame('zhuyin', {
     mount(container) {
+      if (typeof App.preloadZhuyinAll === 'function') App.preloadZhuyinAll();
       let mode = 'learn'; // 'learn' | 'quiz'
       let currentTarget = null;
 
@@ -213,7 +214,7 @@
   });
 
   // ==================== GAME 3: 注音拼音 (pinyin) ====================
-  const PINYIN_WORDS = [
+  const PINYIN_WORDS_2 = [
     { word: '貓', emoji: '🐱', init: 'ㄇ', final: 'ㄠ', tone: 'ˉ', hint: 'ㄇ + ㄠ（一聲）' },
     { word: '狗', emoji: '🐶', init: 'ㄍ', final: 'ㄡ', tone: 'ˇ', hint: 'ㄍ + ㄡ（三聲）' },
     { word: '豬', emoji: '🐷', init: 'ㄓ', final: 'ㄨ', tone: 'ˉ', hint: 'ㄓ + ㄨ（一聲）' },
@@ -236,6 +237,30 @@
     { word: '山', emoji: '⛰️', init: 'ㄕ', final: 'ㄢ', tone: 'ˉ', hint: 'ㄕ + ㄢ（一聲）' }
   ];
 
+  // Three-symbol combinations: 聲母 + 介音 (ㄧ/ㄨ/ㄩ) + 韻母
+  const PINYIN_WORDS_3 = [
+    { word: '花', emoji: '🌼', init: 'ㄏ', medial: 'ㄨ', final: 'ㄚ', tone: 'ˉ', hint: 'ㄏ + ㄨ + ㄚ（一聲）' },
+    { word: '瓜', emoji: '🍉', init: 'ㄍ', medial: 'ㄨ', final: 'ㄚ', tone: 'ˉ', hint: 'ㄍ + ㄨ + ㄚ（一聲）' },
+    { word: '家', emoji: '🏠', init: 'ㄐ', medial: 'ㄧ', final: 'ㄚ', tone: 'ˉ', hint: 'ㄐ + ㄧ + ㄚ（一聲）' },
+    { word: '蝦', emoji: '🦐', init: 'ㄒ', medial: 'ㄧ', final: 'ㄚ', tone: 'ˉ', hint: 'ㄒ + ㄧ + ㄚ（一聲）' },
+    { word: '鳥', emoji: '🐦', init: 'ㄋ', medial: 'ㄧ', final: 'ㄠ', tone: 'ˇ', hint: 'ㄋ + ㄧ + ㄠ（三聲）' },
+    { word: '橋', emoji: '🌉', init: 'ㄑ', medial: 'ㄧ', final: 'ㄠ', tone: 'ˊ', hint: 'ㄑ + ㄧ + ㄠ（二聲）' },
+    { word: '笑', emoji: '😄', init: 'ㄒ', medial: 'ㄧ', final: 'ㄠ', tone: 'ˋ', hint: 'ㄒ + ㄧ + ㄠ（四聲）' },
+    { word: '果', emoji: '🍎', init: 'ㄍ', medial: 'ㄨ', final: 'ㄛ', tone: 'ˇ', hint: 'ㄍ + ㄨ + ㄛ（三聲）' },
+    { word: '火', emoji: '🔥', init: 'ㄏ', medial: 'ㄨ', final: 'ㄛ', tone: 'ˇ', hint: 'ㄏ + ㄨ + ㄛ（三聲）' },
+    { word: '桌', emoji: '🪑', init: 'ㄓ', medial: 'ㄨ', final: 'ㄛ', tone: 'ˉ', hint: 'ㄓ + ㄨ + ㄛ（一聲）' },
+    { word: '船', emoji: '⛵', init: 'ㄔ', medial: 'ㄨ', final: 'ㄢ', tone: 'ˊ', hint: 'ㄔ + ㄨ + ㄢ（二聲）' },
+    { word: '雪', emoji: '❄️', init: 'ㄒ', medial: 'ㄩ', final: 'ㄝ', tone: 'ˇ', hint: 'ㄒ + ㄩ + ㄝ（三聲）' },
+    { word: '熊', emoji: '🐻', init: 'ㄒ', medial: 'ㄩ', final: 'ㄥ', tone: 'ˊ', hint: 'ㄒ + ㄩ + ㄥ（二聲）' },
+    { word: '星', emoji: '⭐', init: 'ㄒ', medial: 'ㄧ', final: 'ㄥ', tone: 'ˉ', hint: 'ㄒ + ㄧ + ㄥ（一聲）' },
+    { word: '牛', emoji: '🐮', init: 'ㄋ', medial: 'ㄧ', final: 'ㄡ', tone: 'ˊ', hint: 'ㄋ + ㄧ + ㄡ（二聲）' },
+    { word: '球', emoji: '⚽', init: 'ㄑ', medial: 'ㄧ', final: 'ㄡ', tone: 'ˊ', hint: 'ㄑ + ㄧ + ㄡ（二聲）' },
+    { word: '天', emoji: '☁️', init: 'ㄊ', medial: 'ㄧ', final: 'ㄢ', tone: 'ˉ', hint: 'ㄊ + ㄧ + ㄢ（一聲）' },
+    { word: '麵', emoji: '🍜', init: 'ㄇ', medial: 'ㄧ', final: 'ㄢ', tone: 'ˋ', hint: 'ㄇ + ㄧ + ㄢ（四聲）' },
+    { word: '象', emoji: '🐘', init: 'ㄒ', medial: 'ㄧ', final: 'ㄤ', tone: 'ˋ', hint: 'ㄒ + ㄧ + ㄤ（四聲）' },
+    { word: '水', emoji: '💧', init: 'ㄕ', medial: 'ㄨ', final: 'ㄟ', tone: 'ˇ', hint: 'ㄕ + ㄨ + ㄟ（三聲）' }
+  ];
+
   const TONES = [
     { mark: 'ˉ', label: '一聲' },
     { mark: 'ˊ', label: '二聲' },
@@ -243,22 +268,33 @@
     { mark: 'ˋ', label: '四聲' }
   ];
 
-  const INITIAL_POOL = ['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ', 'ㄉ', 'ㄊ', 'ㄋ', 'ㄌ', 'ㄍ', 'ㄎ', 'ㄏ', 'ㄓ', 'ㄔ', 'ㄕ'];
-  const FINAL_POOL = ['ㄚ', 'ㄜ', 'ㄧ', 'ㄨ', 'ㄟ', 'ㄠ', 'ㄡ', 'ㄢ', 'ㄣ', 'ㄤ', 'ㄥ'];
+  const INITIAL_POOL = ['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ', 'ㄉ', 'ㄊ', 'ㄋ', 'ㄌ', 'ㄍ', 'ㄎ', 'ㄏ', 'ㄐ', 'ㄑ', 'ㄒ', 'ㄓ', 'ㄔ', 'ㄕ'];
+  const MEDIAL_POOL = ['ㄧ', 'ㄨ', 'ㄩ'];
+  const FINAL_POOL = ['ㄚ', 'ㄛ', 'ㄜ', 'ㄝ', 'ㄧ', 'ㄨ', 'ㄟ', 'ㄠ', 'ㄡ', 'ㄢ', 'ㄣ', 'ㄤ', 'ㄥ'];
+  const FINAL_POOL_3 = ['ㄚ', 'ㄛ', 'ㄝ', 'ㄟ', 'ㄠ', 'ㄡ', 'ㄢ', 'ㄤ', 'ㄥ'];
 
   App.registerGame('pinyin', {
     mount(container) {
-      let withTone = false; // false: 3-5歲 只要拼聲母+韻母; true: 5-7歲 加上聲調
+      if (typeof App.preloadZhuyinAll === 'function') App.preloadZhuyinAll();
+
+      let comboMode = 'two'; // 'two' (2拼) | 'three' (3拼) | 'mix' (混合)
+      let withTone = false;  // false: 不含聲調 | true: 加上聲調
       let current = null;
       let pickedInit = '';
+      let pickedMedial = '';
       let pickedFinal = '';
       let pickedTone = '';
 
       container.innerHTML = `
         <div class="mode-bar">
           <div class="mode-tabs">
-            <button class="mode-tab active" data-tone="0">🐣 基礎拼音（聲母＋韻母）</button>
-            <button class="mode-tab" data-tone="1">🚀 進階拼音（加上聲調）</button>
+            <button class="mode-tab active" data-combo="two">🐣 兩拼（2個）</button>
+            <button class="mode-tab" data-combo="three">🌟 三拼（3個）</button>
+            <button class="mode-tab" data-combo="mix">🎲 混合挑戰</button>
+          </div>
+          <div class="level-toggle">
+            <button class="level-btn active" data-tone="0">不含聲調</button>
+            <button class="level-btn" data-tone="1">加上聲調</button>
           </div>
         </div>
         <section class="panel-card" id="py-body"></section>
@@ -271,23 +307,32 @@
         return App.shuffle([answer, ...others]);
       }
 
+      function pickWord() {
+        if (comboMode === 'two') return App.pickRandom(PINYIN_WORDS_2);
+        if (comboMode === 'three') return App.pickRandom(PINYIN_WORDS_3);
+        return App.pickRandom([...PINYIN_WORDS_2, ...PINYIN_WORDS_3]);
+      }
+
       function renderRound(shouldSpeak = true) {
-        current = App.pickRandom(PINYIN_WORDS);
+        current = pickWord();
+        const isThree = Boolean(current.medial);
         pickedInit = '';
+        pickedMedial = '';
         pickedFinal = '';
         pickedTone = '';
 
         const initChoices = pickDistractors(INITIAL_POOL, current.init, 3);
-        const finalChoices = pickDistractors(FINAL_POOL, current.final, 3);
+        const finalPool = isThree ? FINAL_POOL_3 : FINAL_POOL;
+        const finalChoices = pickDistractors(finalPool, current.final, 3);
 
         body.innerHTML = `
           <div class="customer-area">
             <div class="customer-avatar">🐼</div>
             <div class="speech-bubble">
-              <p>請拼出「<strong>${current.word}</strong>」的注音！</p>
+              <p>請拼出「<strong>${current.word}</strong>」的${isThree ? '三個' : '兩個'}注音！</p>
               <div class="speech-actions">
-                <button id="py-speak" class="mini-pill">🔈 聽讀音</button>
-                <button id="py-hint" class="mini-pill hint-pill">💡 看提示</button>
+                <button id="py-speak" class="mini-pill" type="button">🔈 聽讀音</button>
+                <button id="py-hint" class="mini-pill hint-pill" type="button">💡 看提示</button>
               </div>
             </div>
           </div>
@@ -297,25 +342,32 @@
             <div class="pinyin-word-big">${current.word}</div>
           </div>
 
-          <div class="pinyin-slots">
+          <div class="pinyin-slots ${isThree ? 'slots-three' : ''}">
             <div class="pinyin-slot" id="slot-init"><span class="pinyin-slot-label">聲母</span></div>
             <div class="math-operator">+</div>
+            ${isThree ? '<div class="pinyin-slot" id="slot-medial"><span class="pinyin-slot-label">介音</span></div><div class="math-operator">+</div>' : ''}
             <div class="pinyin-slot" id="slot-final"><span class="pinyin-slot-label">韻母</span></div>
             ${withTone ? '<div class="pinyin-slot" id="slot-tone"><span class="pinyin-slot-label">聲調</span></div>' : ''}
           </div>
 
           <div class="pinyin-bank">
             <div>
-              <div class="zhuyin-group-title" style="text-align:center;">① 選聲母（第一個注音）</div>
+              <div class="zhuyin-group-title" style="text-align:center;">① 選聲母（第一個）</div>
               <div class="pinyin-bank-row" id="bank-init"></div>
             </div>
+            ${isThree ? `
+              <div>
+                <div class="zhuyin-group-title" style="text-align:center;">② 選介音（中間的 ㄧ / ㄨ / ㄩ）</div>
+                <div class="pinyin-bank-row" id="bank-medial"></div>
+              </div>
+            ` : ''}
             <div>
-              <div class="zhuyin-group-title" style="text-align:center;">② 選韻母（第二個注音）</div>
+              <div class="zhuyin-group-title" style="text-align:center;">${isThree ? '③ 選韻母（最後一個）' : '② 選韻母（第二個）'}</div>
               <div class="pinyin-bank-row" id="bank-final"></div>
             </div>
             ${withTone ? `
               <div>
-                <div class="zhuyin-group-title" style="text-align:center;">③ 選聲調</div>
+                <div class="zhuyin-group-title" style="text-align:center;">${isThree ? '④ 選聲調' : '③ 選聲調'}</div>
                 <div class="pinyin-bank-row" id="bank-tone"></div>
               </div>
             ` : ''}
@@ -323,18 +375,23 @@
 
           <div class="feedback-banner" id="py-feedback"></div>
           <div class="action-buttons">
-            <button id="py-check" class="action-btn btn-primary">✨ 檢查拼音！</button>
+            <button id="py-check" class="action-btn btn-primary" type="button">✨ 檢查拼音！</button>
           </div>
         `;
 
         const feedback = body.querySelector('#py-feedback');
         const slotInit = body.querySelector('#slot-init');
+        const slotMedial = body.querySelector('#slot-medial');
         const slotFinal = body.querySelector('#slot-final');
         const slotTone = body.querySelector('#slot-tone');
 
         function updateSlots() {
           slotInit.innerHTML = pickedInit ? pickedInit : '<span class="pinyin-slot-label">聲母</span>';
           slotInit.classList.toggle('filled', !!pickedInit);
+          if (slotMedial) {
+            slotMedial.innerHTML = pickedMedial ? pickedMedial : '<span class="pinyin-slot-label">介音</span>';
+            slotMedial.classList.toggle('filled', !!pickedMedial);
+          }
           slotFinal.innerHTML = pickedFinal ? pickedFinal : '<span class="pinyin-slot-label">韻母</span>';
           slotFinal.classList.toggle('filled', !!pickedFinal);
           if (slotTone) {
@@ -345,6 +402,7 @@
 
         initChoices.forEach((sym) => {
           const btn = document.createElement('button');
+          btn.type = 'button';
           btn.className = 'pinyin-pick-btn';
           btn.textContent = sym;
           btn.addEventListener('click', () => {
@@ -357,8 +415,26 @@
           body.querySelector('#bank-init').appendChild(btn);
         });
 
+        if (isThree) {
+          MEDIAL_POOL.forEach((sym) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pinyin-pick-btn';
+            btn.textContent = sym;
+            btn.addEventListener('click', () => {
+              pickedMedial = sym;
+              App.sfx.pop(730);
+              body.querySelectorAll('#bank-medial .pinyin-pick-btn').forEach((b) => b.classList.toggle('selected', b === btn));
+              App.playZhuyin(sym);
+              updateSlots();
+            });
+            body.querySelector('#bank-medial').appendChild(btn);
+          });
+        }
+
         finalChoices.forEach((sym) => {
           const btn = document.createElement('button');
+          btn.type = 'button';
           btn.className = 'pinyin-pick-btn';
           btn.textContent = sym;
           btn.addEventListener('click', () => {
@@ -374,6 +450,7 @@
         if (withTone) {
           TONES.forEach((t) => {
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'pinyin-pick-btn';
             btn.textContent = t.mark;
             btn.title = t.label;
@@ -397,15 +474,18 @@
         });
 
         body.querySelector('#py-check').addEventListener('click', () => {
-          if (!pickedInit || !pickedFinal || (withTone && !pickedTone)) {
+          if (!pickedInit || (isThree && !pickedMedial) || !pickedFinal || (withTone && !pickedTone)) {
             App.sfx.nudge();
             feedback.textContent = '還沒選完喔！每個格子都要選一個符號～';
             feedback.className = 'feedback-banner info';
             return;
           }
-          const ok = pickedInit === current.init && pickedFinal === current.final && (!withTone || pickedTone === current.tone);
+          const ok = pickedInit === current.init
+            && (!isThree || pickedMedial === current.medial)
+            && pickedFinal === current.final
+            && (!withTone || pickedTone === current.tone);
           if (ok) {
-            const fullZhuyin = `${current.init}${current.final}${current.tone === 'ˉ' ? '' : current.tone}`;
+            const fullZhuyin = `${current.init}${current.medial || ''}${current.final}${current.tone === 'ˉ' ? '' : current.tone}`;
             App.showCelebration({
               emoji: `${current.emoji}🎉`,
               title: '拼音小天才！',
@@ -427,8 +507,16 @@
 
       container.querySelectorAll('.mode-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
-          withTone = tab.dataset.tone === '1';
+          comboMode = tab.dataset.combo;
           container.querySelectorAll('.mode-tab').forEach((t) => t.classList.toggle('active', t === tab));
+          renderRound(true);
+        });
+      });
+
+      container.querySelectorAll('.level-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          withTone = btn.dataset.tone === '1';
+          container.querySelectorAll('.level-btn').forEach((b) => b.classList.toggle('active', b === btn));
           renderRound(true);
         });
       });

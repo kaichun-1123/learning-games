@@ -4,40 +4,81 @@
   const App = window.KidsApp;
 
   // ==================== GAME 7: 認識時鐘 (clock) ====================
-  function renderClockSVG(hour, minute) {
+  function renderClockSVG(hour, minute, { interactive = false, stepMin = 60 } = {}) {
     const hourAngle = ((hour % 12) + minute / 60) * 30;
     const minAngle = minute * 6;
+    const cx = 110;
+    const cy = 110;
+
+    let ticks = '';
+    for (let i = 0; i < 60; i++) {
+      const isHour = i % 5 === 0;
+      if (stepMin !== 5 && !isHour) continue;
+      const deg = i * 6;
+      const rOuter = 94;
+      const rInner = isHour ? 86 : 90;
+      const stroke = isHour ? '#D98A4E' : '#E8C5A0';
+      const sw = isHour ? 2.6 : 1.4;
+      ticks += `<line x1="${cx}" y1="${cy - rOuter}" x2="${cx}" y2="${cy - rInner}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" transform="rotate(${deg} ${cx} ${cy})"/>`;
+    }
+
     let nums = '';
     for (let i = 1; i <= 12; i++) {
       const rad = ((i * 30 - 90) * Math.PI) / 180;
-      const x = 100 + Math.cos(rad) * 74;
-      const y = 100 + Math.sin(rad) * 74 + 6;
+      const x = cx + Math.cos(rad) * 70;
+      const y = cy + Math.sin(rad) * 70 + 6;
       nums += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="16" font-weight="800" fill="#3A2E2A">${i}</text>`;
+
+      if (stepMin === 5) {
+        const mx = cx + Math.cos(rad) * 102;
+        const my = cy + Math.sin(rad) * 102 + 3.5;
+        const mLabel = i === 12 ? '00' : String(i * 5).padStart(2, '0');
+        nums += `<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#4D96FF">${mLabel}</text>`;
+      }
     }
+
+    const showMinHandle = interactive && stepMin !== 60;
+    const showHourHandle = interactive;
+
     return `
-      <svg class="clock-svg" viewBox="0 0 200 200" aria-label="時鐘 ${hour} 點 ${minute} 分">
-        <circle cx="100" cy="100" r="94" fill="#FFFDF9" stroke="#FF8C42" stroke-width="8"/>
-        <circle cx="100" cy="100" r="86" fill="none" stroke="#FFE0B2" stroke-width="2" stroke-dasharray="4 4"/>
+      <svg class="clock-svg ${interactive ? 'clock-interactive' : ''}" viewBox="0 0 220 220" aria-label="時鐘 ${hour} 點 ${minute} 分">
+        <circle cx="${cx}" cy="${cy}" r="96" fill="#FFFDF9" stroke="#FF8C42" stroke-width="6.5"/>
+        <circle cx="${cx}" cy="${cy}" r="88" fill="none" stroke="#FFE6C7" stroke-width="1.5" stroke-dasharray="3 4"/>
+        ${ticks}
         ${nums}
-        <line x1="100" y1="100" x2="100" y2="54" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round" transform="rotate(${hourAngle} 100 100)"/>
-        <line x1="100" y1="100" x2="100" y2="34" stroke="#4D96FF" stroke-width="5.5" stroke-linecap="round" transform="rotate(${minAngle} 100 100)"/>
-        <circle cx="100" cy="100" r="7" fill="#3A2E2A"/>
+        <g id="clk-hour-group" transform="rotate(${hourAngle} ${cx} ${cy})">
+          <line x1="${cx}" y1="${cy}" x2="${cx}" y2="62" stroke="#FF6B6B" stroke-width="8.5" stroke-linecap="round"/>
+          ${showHourHandle ? `<circle cx="${cx}" cy="58" r="10.5" fill="#FF6B6B" stroke="#FFFFFF" stroke-width="3" class="clock-handle"/>` : ''}
+        </g>
+        <g id="clk-min-group" transform="rotate(${minAngle} ${cx} ${cy})">
+          <line x1="${cx}" y1="${cy}" x2="${cx}" y2="40" stroke="#4D96FF" stroke-width="5.5" stroke-linecap="round"/>
+          ${showMinHandle ? `<circle cx="${cx}" cy="36" r="10.5" fill="#4D96FF" stroke="#FFFFFF" stroke-width="3" class="clock-handle"/>` : ''}
+        </g>
+        <circle cx="${cx}" cy="${cy}" r="7" fill="#3A2E2A"/>
       </svg>
     `;
   }
 
   function formatTimeText(h, m) {
-    return m === 0 ? `${h} 點整` : `${h} 點半`;
+    if (m === 0) return `${h} 點整`;
+    if (m === 30) return `${h} 點半`;
+    return `${h} 點 ${String(m).padStart(2, '0')} 分`;
   }
 
   function formatDigital(h, m) {
-    return `${h}:${m === 0 ? '00' : '30'}`;
+    return `${h}:${String(m).padStart(2, '0')}`;
+  }
+
+  function pickMinuteByStep(stepMin) {
+    if (stepMin === 60) return 0;
+    if (stepMin === 30) return App.pickRandom([0, 30]);
+    return App.randInt(0, 11) * 5;
   }
 
   App.registerGame('clock', {
     mount(container) {
       let mode = 'read'; // 'read' | 'set'
-      let includeHalf = false;
+      let stepMin = 60;  // 60 (1小時) | 30 (半小時) | 5 (5分鐘)
 
       container.innerHTML = `
         <div class="mode-bar">
@@ -46,8 +87,9 @@
             <button class="mode-tab" data-mode="set">🖐️ 動手撥時鐘</button>
           </div>
           <div class="level-toggle">
-            <button class="level-btn active" data-half="0">整點</button>
-            <button class="level-btn" data-half="1">整點＋半點</button>
+            <button class="level-btn active" data-step="60">1 小時</button>
+            <button class="level-btn" data-step="30">半小時</button>
+            <button class="level-btn" data-step="5">5 分鐘</button>
           </div>
         </div>
         <section class="panel-card" id="clock-body"></section>
@@ -57,14 +99,19 @@
 
       function startRound(shouldSpeak = true) {
         const targetH = App.randInt(1, 12);
-        const targetM = includeHalf ? App.pickRandom([0, 30]) : 0;
+        const targetM = pickMinuteByStep(stepMin);
 
         if (mode === 'read') {
           const correctLabel = formatTimeText(targetH, targetM);
           const choices = [{ h: targetH, m: targetM }];
           while (choices.length < 4) {
-            const h = App.randInt(1, 12);
-            const m = includeHalf ? App.pickRandom([0, 30]) : 0;
+            let h = App.randInt(1, 12);
+            let m = pickMinuteByStep(stepMin);
+            // Make distractors closer & more educational for 5-min mode
+            if (stepMin === 5 && Math.random() < 0.55) {
+              h = targetH;
+              m = ((targetM + App.pickRandom([-15, -10, -5, 5, 10, 15])) + 60) % 60;
+            }
             if (!choices.some((c) => c.h === h && c.m === m)) {
               choices.push({ h, m });
             }
@@ -75,27 +122,28 @@
             <div class="customer-area">
               <div class="customer-avatar">⏰</div>
               <div class="speech-bubble">
-                <p>紅色短針指著幾點？現在是幾點鐘呢？</p>
+                <p>紅針看小時、藍針看分鐘，現在是幾點鐘呢？</p>
                 <div class="speech-actions">
-                  <button id="clk-speak" class="mini-pill">🔈 再聽一次</button>
+                  <button id="clk-speak" class="mini-pill" type="button">🔈 再聽一次</button>
                 </div>
               </div>
             </div>
-            <div class="clock-stage">${renderClockSVG(targetH, targetM)}</div>
+            <div class="clock-stage">${renderClockSVG(targetH, targetM, { interactive: false, stepMin })}</div>
             <div class="quiz-choices" id="clk-choices"></div>
             <div class="feedback-banner" id="clk-feedback"></div>
           `;
 
           const feedback = body.querySelector('#clk-feedback');
           body.querySelector('#clk-speak').addEventListener('click', () => {
-            App.speak('紅色短針指著幾點？現在是幾點鐘呢？', 'zh-TW', true);
+            App.speak('紅針看小時、藍針看分鐘，現在是幾點鐘呢？', 'zh-TW', true);
           });
 
           shuffled.forEach((opt) => {
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'quiz-choice-btn';
-            btn.style.fontSize = '1.45rem';
-            btn.innerHTML = `<span>${formatTimeText(opt.h, opt.m)}</span><span style="font-size:0.9rem;color:#7A6B63;">${formatDigital(opt.h, opt.m)}</span>`;
+            btn.style.fontSize = '1.35rem';
+            btn.innerHTML = `<span>${formatTimeText(opt.h, opt.m)}</span><span style="font-size:0.86rem;color:#7A6B63;">${formatDigital(opt.h, opt.m)}</span>`;
             btn.addEventListener('click', () => {
               if (opt.h === targetH && opt.m === targetM) {
                 btn.classList.add('correct');
@@ -110,7 +158,7 @@
               } else {
                 App.sfx.nudge();
                 btn.classList.add('wrong');
-                feedback.textContent = '再看一次紅色的短針指在哪個數字喔！';
+                feedback.textContent = '再看一次紅色短針和藍色長針指的位置喔！';
                 feedback.className = 'feedback-banner warn';
                 setTimeout(() => btn.classList.remove('wrong'), 420);
               }
@@ -120,85 +168,184 @@
 
           if (shouldSpeak) App.speak('現在是幾點鐘呢？');
         } else {
-          // Set clock mode
-          let curH = 12;
-          let curM = 0;
+          // Interactive drag-to-rotate clock mode (no +/- buttons!)
+          let totalMin = 12 * 60; // 12:00 start (in 0..719 range, 0 = 12:00)
+          if (targetH === 12 && targetM === 0) totalMin = 3 * 60; // avoid starting already on answer
           const targetLabel = formatTimeText(targetH, targetM);
+          const dragTip = stepMin === 60
+            ? '👆 用手指按住紅色指針的圓點「轉動」調時間喔！'
+            : '👆 用手指按住指針圓點「滑動旋轉」調時間（藍針調分鐘、紅針調小時）！';
+
+          function getHM() {
+            const norm = ((totalMin % 720) + 720) % 720;
+            const h = Math.floor(norm / 60) || 12;
+            const m = norm % 60;
+            return { h, m };
+          }
+
+          const initHM = getHM();
 
           body.innerHTML = `
             <div class="customer-area">
               <div class="customer-avatar">🐻</div>
               <div class="speech-bubble">
-                <p>請把時鐘撥到「<strong>${targetLabel}</strong>（${formatDigital(targetH, targetM)}）」喔！</p>
+                <p>請用手指轉動指針，把時鐘調到「<strong>${targetLabel}</strong>（${formatDigital(targetH, targetM)}）」！</p>
                 <div class="speech-actions">
-                  <button id="clk-speak" class="mini-pill">🔈 再聽一次</button>
+                  <button id="clk-speak" class="mini-pill" type="button">🔈 再聽一次</button>
                 </div>
               </div>
             </div>
             <div class="clock-stage">
-              <div id="clk-svg-wrap">${renderClockSVG(curH, curM)}</div>
-              <div class="clock-digital-readout" id="clk-readout">${formatDigital(curH, curM)}</div>
-              <div class="clock-controls">
-                <button id="clk-h-minus" class="action-btn btn-secondary">⏪ 少 1 小時</button>
-                <button id="clk-h-plus" class="action-btn btn-secondary">⏩ 多 1 小時</button>
-                ${includeHalf ? '<button id="clk-m-toggle" class="action-btn btn-secondary">🔄 切換 整點 / 半點</button>' : ''}
-              </div>
+              <div id="clk-svg-wrap" class="clock-drag-wrap">${renderClockSVG(initHM.h, initHM.m, { interactive: true, stepMin })}</div>
+              <div class="clock-drag-tip">${dragTip}</div>
+              <div class="clock-digital-readout" id="clk-readout">${formatTimeText(initHM.h, initHM.m)}（${formatDigital(initHM.h, initHM.m)}）</div>
             </div>
             <div class="feedback-banner" id="clk-feedback"></div>
             <div class="action-buttons">
-              <button id="clk-check" class="action-btn btn-primary">✨ 我撥好了！</button>
+              <button id="clk-check" class="action-btn btn-primary" type="button">✨ 我轉好了！</button>
             </div>
           `;
 
           const svgWrap = body.querySelector('#clk-svg-wrap');
+          const svg = svgWrap.querySelector('svg');
+          const hourGroup = svg.querySelector('#clk-hour-group');
+          const minGroup = svg.querySelector('#clk-min-group');
           const readout = body.querySelector('#clk-readout');
           const feedback = body.querySelector('#clk-feedback');
 
-          function refreshClock() {
-            svgWrap.innerHTML = renderClockSVG(curH, curM);
-            readout.textContent = `${formatTimeText(curH, curM)}（${formatDigital(curH, curM)}）`;
+          function syncClockVisual() {
+            const { h, m } = getHM();
+            const hourAngle = ((h % 12) + m / 60) * 30;
+            const minAngle = m * 6;
+            hourGroup.setAttribute('transform', `rotate(${hourAngle} 110 110)`);
+            minGroup.setAttribute('transform', `rotate(${minAngle} 110 110)`);
+            readout.textContent = `${formatTimeText(h, m)}（${formatDigital(h, m)}）`;
           }
 
-          body.querySelector('#clk-h-plus').addEventListener('click', () => {
-            curH = curH === 12 ? 1 : curH + 1;
-            App.sfx.pop(700);
-            refreshClock();
-          });
-          body.querySelector('#clk-h-minus').addEventListener('click', () => {
-            curH = curH === 1 ? 12 : curH - 1;
-            App.sfx.pop(580);
-            refreshClock();
-          });
-          const mBtn = body.querySelector('#clk-m-toggle');
-          if (mBtn) {
-            mBtn.addEventListener('click', () => {
-              curM = curM === 0 ? 30 : 0;
-              App.sfx.pop(820);
-              refreshClock();
-            });
+          // Prevent mobile page scrolling while rotating hands
+          const blockScroll = (e) => {
+            if (e.cancelable) e.preventDefault();
+          };
+          svgWrap.addEventListener('touchstart', blockScroll, { passive: false });
+          svgWrap.addEventListener('touchmove', blockScroll, { passive: false });
+
+          let activeHand = null; // 'hour' | 'minute'
+          let prevAngleDeg = 0;
+          let floatTotalMin = totalMin;
+
+          function pointerToSvg(e) {
+            const rect = svg.getBoundingClientRect();
+            return {
+              x: ((e.clientX - rect.left) / rect.width) * 220,
+              y: ((e.clientY - rect.top) / rect.height) * 220
+            };
           }
-          body.querySelector('#clk-speak').addEventListener('click', () => {
-            App.speak(`請把時鐘撥到，${targetLabel}`, 'zh-TW', true);
+
+          function angleFromCenter(pt) {
+            return ((Math.atan2(pt.y - 110, pt.x - 110) * 180) / Math.PI + 90 + 360) % 360;
+          }
+
+          svg.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            try { svg.setPointerCapture(e.pointerId); } catch {}
+            feedback.textContent = '';
+            feedback.className = 'feedback-banner';
+
+            const pt = pointerToSvg(e);
+            const ang = angleFromCenter(pt);
+            prevAngleDeg = ang;
+
+            if (stepMin === 60) {
+              activeHand = 'hour';
+              const newH = Math.round(ang / 30) % 12;
+              const nextTotal = newH * 60;
+              if (nextTotal !== totalMin) {
+                totalMin = nextTotal;
+                floatTotalMin = totalMin;
+                App.sfx.pop(680);
+                syncClockVisual();
+              }
+            } else {
+              // Pick whichever hand handle is closer to finger
+              const { h, m } = getHM();
+              const hRad = ((((h % 12) + m / 60) * 30 - 90) * Math.PI) / 180;
+              const mRad = ((m * 6 - 90) * Math.PI) / 180;
+              const hx = 110 + Math.cos(hRad) * 52;
+              const hy = 110 + Math.sin(hRad) * 52;
+              const mx = 110 + Math.cos(mRad) * 74;
+              const my = 110 + Math.sin(mRad) * 74;
+              const dHour = Math.hypot(pt.x - hx, pt.y - hy);
+              const dMin = Math.hypot(pt.x - mx, pt.y - my);
+              activeHand = dHour < dMin && dHour < 38 ? 'hour' : 'minute';
+              floatTotalMin = totalMin;
+            }
           });
+
+          svg.addEventListener('pointermove', (e) => {
+            if (!activeHand) return;
+            e.preventDefault();
+            const pt = pointerToSvg(e);
+            if (Math.hypot(pt.x - 110, pt.y - 110) < 12) return;
+            const ang = angleFromCenter(pt);
+
+            if (activeHand === 'hour') {
+              const { m } = getHM();
+              const newH = Math.round(ang / 30) % 12;
+              const nextTotal = newH * 60 + (stepMin === 60 ? 0 : m);
+              if (nextTotal !== totalMin) {
+                totalMin = nextTotal;
+                floatTotalMin = totalMin;
+                App.sfx.pop(680);
+                syncClockVisual();
+              }
+            } else {
+              // Continuous angular delta so spinning past 12 carries/borrows the hour like a real clock
+              let delta = ang - prevAngleDeg;
+              if (delta > 180) delta -= 360;
+              if (delta < -180) delta += 360;
+              prevAngleDeg = ang;
+
+              floatTotalMin += delta / 6;
+              const snapped = Math.round(floatTotalMin / stepMin) * stepMin;
+              const normNext = ((snapped % 720) + 720) % 720;
+              if (normNext !== totalMin) {
+                totalMin = normNext;
+                App.sfx.pop(780);
+                syncClockVisual();
+              }
+            }
+          });
+
+          const endDrag = () => {
+            activeHand = null;
+          };
+          svg.addEventListener('pointerup', endDrag);
+          svg.addEventListener('pointercancel', endDrag);
+
+          body.querySelector('#clk-speak').addEventListener('click', () => {
+            App.speak(`請用手指轉動指針，把時鐘調到${targetLabel}`, 'zh-TW', true);
+          });
+
           body.querySelector('#clk-check').addEventListener('click', () => {
-            if (curH === targetH && curM === targetM) {
+            const { h, m } = getHM();
+            if (h === targetH && m === targetM) {
               App.showCelebration({
                 emoji: '⏰🎉',
-                title: '撥對時間囉！',
+                title: '轉對時間囉！',
                 equation: `${targetLabel}（${formatDigital(targetH, targetM)}）`,
                 message: '你是超準時的守時小管家！',
-                speakText: `太棒了！撥對了，${targetLabel}`,
+                speakText: `太棒了！轉對了，${targetLabel}`,
                 onNext: () => startRound(true)
               });
             } else {
               App.sfx.nudge();
-              feedback.textContent = `現在是 ${formatTimeText(curH, curM)}，目標是 ${targetLabel}，再調一下喔！`;
+              feedback.textContent = `現在是 ${formatTimeText(h, m)}，目標是 ${targetLabel}，再轉動指針調一下喔！`;
               feedback.className = 'feedback-banner warn';
             }
           });
 
-          refreshClock();
-          if (shouldSpeak) App.speak(`請把時鐘撥到，${targetLabel}`);
+          syncClockVisual();
+          if (shouldSpeak) App.speak(`請用手指轉動指針，調到${targetLabel}`);
         }
       }
 
@@ -212,7 +359,7 @@
 
       container.querySelectorAll('.level-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          includeHalf = btn.dataset.half === '1';
+          stepMin = parseInt(btn.dataset.step, 10);
           container.querySelectorAll('.level-btn').forEach((b) => b.classList.toggle('active', b === btn));
           startRound(true);
         });
@@ -319,6 +466,8 @@
 
   App.registerGame('trace', {
     mount(container) {
+      if (typeof App.preloadZhuyinAll === 'function') App.preloadZhuyinAll();
+
       let setKey = 'zhuyin';
       let charIndex = 0;
       let strokeColor = CRAYONS[0];
@@ -515,36 +664,60 @@
         demoRaf = requestAnimationFrame(tick);
       }
 
+      function strokeAllPaths(targetCtx, strokes, width, color) {
+        targetCtx.save();
+        targetCtx.strokeStyle = color;
+        targetCtx.lineWidth = width;
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        strokes.forEach((pts) => {
+          if (!pts.length) return;
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) {
+            targetCtx.lineTo(pts[i][0], pts[i][1]);
+          }
+          targetCtx.stroke();
+        });
+        targetCtx.restore();
+      }
+
       function evaluateDrawing(ch) {
         const size = 320;
-        const tolWidth = strictness === 'easy' ? 46 : 30;
+        const strokes = getStrokes(ch);
 
-        // 1. Core target glyph (what should be covered)
+        // 1. Core target glyph (rendered from the exact same stroke paths shown on canvas)
         const coreCanvas = document.createElement('canvas');
         coreCanvas.width = size;
         coreCanvas.height = size;
         const coreCtx = coreCanvas.getContext('2d');
-        coreCtx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
-        coreCtx.textAlign = 'center';
-        coreCtx.textBaseline = 'middle';
-        coreCtx.fillStyle = '#000';
-        coreCtx.fillText(ch, 160, 168);
 
-        // 2. Allowed tolerance zone (target glyph expanded with thick stroke)
+        // 2. Allowed tolerance zone
         const maskCanvas = document.createElement('canvas');
         maskCanvas.width = size;
         maskCanvas.height = size;
         const maskCtx = maskCanvas.getContext('2d');
-        maskCtx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
-        maskCtx.textAlign = 'center';
-        maskCtx.textBaseline = 'middle';
-        maskCtx.lineJoin = 'round';
-        maskCtx.lineCap = 'round';
-        maskCtx.lineWidth = tolWidth;
-        maskCtx.strokeStyle = '#000';
-        maskCtx.fillStyle = '#000';
-        maskCtx.strokeText(ch, 160, 168);
-        maskCtx.fillText(ch, 160, 168);
+
+        if (strokes.length) {
+          strokeAllPaths(coreCtx, strokes, 26, '#000');
+          strokeAllPaths(maskCtx, strokes, strictness === 'easy' ? 76 : 54, '#000');
+        } else {
+          const tolWidth = strictness === 'easy' ? 46 : 30;
+          [coreCtx, maskCtx].forEach((c, idx) => {
+            c.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillStyle = '#000';
+            if (idx === 1) {
+              c.lineJoin = 'round';
+              c.lineCap = 'round';
+              c.lineWidth = tolWidth;
+              c.strokeStyle = '#000';
+              c.strokeText(ch, 160, 168);
+            }
+            c.fillText(ch, 160, 168);
+          });
+        }
 
         // 3. Compare user strokes vs core & tolerance mask
         const userData = userCtx.getImageData(0, 0, size, size).data;
@@ -583,7 +756,7 @@
         const coverage = corePixels > 0 ? coreCovered / corePixels : 0;
 
         const minAcc = strictness === 'easy' ? 0.50 : 0.62;
-        const minCov = strictness === 'easy' ? 0.30 : 0.44;
+        const minCov = strictness === 'easy' ? 0.32 : 0.46;
 
         if (accuracy < minAcc) {
           return { ok: false, reason: 'outside', accuracy, coverage };
@@ -593,6 +766,12 @@
         }
         return { ok: true, accuracy, coverage };
       }
+
+      // Reusable offscreen canvas for clean hollow stroke-union glyph contour
+      const trackCanvas = document.createElement('canvas');
+      trackCanvas.width = 320;
+      trackCanvas.height = 320;
+      const trackCtx = trackCanvas.getContext('2d');
 
       function drawGuideLayer() {
         const ch = getCurrentChar();
@@ -612,29 +791,43 @@
         guideCtx.stroke();
         guideCtx.restore();
 
-        // Big faint guide glyph
-        guideCtx.save();
-        guideCtx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
-        guideCtx.textAlign = 'center';
-        guideCtx.textBaseline = 'middle';
-        guideCtx.fillStyle = 'rgba(210, 190, 165, 0.32)';
-        guideCtx.fillText(ch, 160, 168);
-        guideCtx.setLineDash([7, 7]);
-        guideCtx.strokeStyle = '#D9B99B';
-        guideCtx.lineWidth = 3;
-        guideCtx.strokeText(ch, 160, 168);
-        guideCtx.restore();
+        // Draw hollow rounded guide channel directly from TRACE_STROKES so arrows/numbers align 100% inside
+        if (strokes.length) {
+          // 1. Soft warm fill channel (union of all strokes without double-opacity overlaps)
+          trackCtx.clearRect(0, 0, 320, 320);
+          strokeAllPaths(trackCtx, strokes, 38, '#DFC4A3');
+          guideCtx.save();
+          guideCtx.globalAlpha = 0.34;
+          guideCtx.drawImage(trackCanvas, 0, 0);
+          guideCtx.restore();
 
-        // Stroke-order numbers, dashed guide paths, and direction arrows (Option A)
+          // 2. Crisp clean outer contour around the whole glyph union
+          trackCtx.clearRect(0, 0, 320, 320);
+          strokeAllPaths(trackCtx, strokes, 42, '#C9A27B');
+          trackCtx.save();
+          trackCtx.globalCompositeOperation = 'destination-out';
+          strokeAllPaths(trackCtx, strokes, 36, '#000');
+          trackCtx.restore();
+          guideCtx.drawImage(trackCanvas, 0, 0);
+        } else {
+          guideCtx.save();
+          guideCtx.font = '900 210px "Noto Sans TC", "Fredoka", sans-serif';
+          guideCtx.textAlign = 'center';
+          guideCtx.textBaseline = 'middle';
+          guideCtx.fillStyle = 'rgba(210, 190, 165, 0.32)';
+          guideCtx.fillText(ch, 160, 168);
+          guideCtx.restore();
+        }
+
+        // Stroke-order numbers, dashed guide paths, and direction arrows centered inside the channel
         if (showStrokeHints && strokes.length) {
-          // 1. Dashed guide paths & directional arrowheads
           strokes.forEach((pts, idx) => {
             const color = STROKE_HINT_COLORS[idx % STROKE_HINT_COLORS.length];
             const len = strokeLength(pts);
 
             guideCtx.save();
             guideCtx.strokeStyle = color;
-            guideCtx.globalAlpha = 0.65;
+            guideCtx.globalAlpha = 0.72;
             guideCtx.lineWidth = 3;
             guideCtx.lineCap = 'round';
             guideCtx.lineJoin = 'round';
@@ -642,21 +835,18 @@
             drawStrokePathUpTo(guideCtx, pts, len);
             guideCtx.restore();
 
-            // Place 1 arrow for short/medium strokes, 2 arrows for long/curved strokes
-            const fracs = len > 200 ? [0.42, 0.85] : [0.68];
+            const fracs = len > 190 ? [0.44, 0.86] : [0.68];
             fracs.forEach((f) => {
               const sample = samplePointAt(pts, len * f);
               drawArrowHead(guideCtx, sample.x, sample.y, sample.angle, color, 10);
             });
           });
 
-          // 2. Draw numbered start badges on top so they're never obscured by lines
           const usedOffsets = [];
           strokes.forEach((pts, idx) => {
             const color = STROKE_HINT_COLORS[idx % STROKE_HINT_COLORS.length];
             let bx = pts[0][0];
             let by = pts[0][1];
-            // Slightly nudge overlapping start dots (e.g., A / M / E / 4) so every number stays readable
             for (const prev of usedOffsets) {
               if (Math.hypot(bx - prev[0], by - prev[1]) < 22) {
                 bx += 18;

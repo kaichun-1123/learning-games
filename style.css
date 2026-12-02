@@ -926,9 +926,43 @@ body {
 }
 
 .clock-svg {
-  width: 220px;
-  height: 220px;
+  width: 230px;
+  height: 230px;
   filter: drop-shadow(0 6px 14px rgba(133, 94, 66, 0.16));
+}
+
+.clock-drag-wrap {
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clock-interactive {
+  cursor: grab;
+  touch-action: none;
+}
+
+.clock-interactive:active {
+  cursor: grabbing;
+}
+
+.clock-handle {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+.clock-drag-tip {
+  background: #FFF9EE;
+  border: 2px dashed #F3D9B1;
+  border-radius: 14px;
+  padding: 6px 12px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #8C4A00;
+  text-align: center;
 }
 
 .clock-digital-readout {
@@ -2013,6 +2047,9 @@ body {
   .pinyin-pic { font-size: 3rem; }
   .pinyin-word-big { font-size: 1.75rem; }
   .pinyin-slot { min-width: 62px; height: 64px; font-size: 1.65rem; }
+  .pinyin-slots.slots-three { gap: 6px; }
+  .pinyin-slots.slots-three .pinyin-slot { min-width: 52px; height: 58px; font-size: 1.45rem; }
+  .pinyin-slots.slots-three .math-operator { font-size: 1.15rem; }
   .pinyin-pick-btn { min-width: 48px; height: 48px; font-size: 1.35rem; }
 
   /* Match, Clock, Pattern, Memory compact */
@@ -2020,8 +2057,9 @@ body {
   .match-col { gap: 8px; }
   .match-node { font-size: 1.1rem; min-height: 50px; padding: 8px 6px; border-radius: 14px; }
   .clock-stage { gap: 8px; }
-  .clock-svg { width: 168px; height: 168px; }
-  .clock-digital-readout { font-size: 1.35rem; padding: 4px 14px; }
+  .clock-svg { width: 196px; height: 196px; }
+  .clock-drag-tip { font-size: 0.78rem; padding: 5px 10px; }
+  .clock-digital-readout { font-size: 1.3rem; padding: 4px 14px; }
   .pattern-strip { padding: 12px 8px; gap: 6px; }
   .pattern-cell { width: 46px; height: 46px; font-size: 1.65rem; border-radius: 12px; }
   .mem-face { font-size: 1.9rem; border-radius: 14px; }

@@ -532,6 +532,11 @@
     openProfileModal({ required: false });
   }
 
+  // Preload MOE Zhuyin WAVs gently in background for instant, boosted HTML5 playback
+  setTimeout(() => {
+    if (typeof App.preloadZhuyinAll === 'function') App.preloadZhuyinAll();
+  }, 1000);
+
   // Register PWA Service Worker (works on HTTPS & localhost)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
