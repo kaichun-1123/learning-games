@@ -306,7 +306,9 @@
               prevAngleDeg = ang;
 
               floatTotalMin += delta / 6;
-              const snapped = Math.round(floatTotalMin / stepMin) * stepMin;
+              // Use 5-minute smooth drag steps for both half-hour (30) and 5-minute (5) modes
+              const dragStep = stepMin === 60 ? 60 : 5;
+              const snapped = Math.round(floatTotalMin / dragStep) * dragStep;
               const normNext = ((snapped % 720) + 720) % 720;
               if (normNext !== totalMin) {
                 totalMin = normNext;
@@ -548,6 +550,10 @@
         return (App.MOE_ZHUYIN_STROKES && App.MOE_ZHUYIN_STROKES[ch]) || null;
       }
 
+      function isDigitChar(ch) {
+        return /^[0-9]$/.test(ch);
+      }
+
       function getRawStrokes(ch) {
         return (App.TRACE_STROKES && App.TRACE_STROKES[ch]) || [];
       }
@@ -585,6 +591,7 @@
       function getStrokes(ch) {
         const moe = getMoeZhuyin(ch);
         if (moe) return moe.map((s) => s.t);
+        if (isDigitChar(ch)) return getRawStrokes(ch);
 
         if (fittedStrokeCache[ch]) return fittedStrokeCache[ch];
         const raw = getRawStrokes(ch);
@@ -835,15 +842,22 @@
         const size = 320;
         const tolWidth = strictness === 'easy' ? 46 : 30;
         const moe = getMoeZhuyin(ch);
+        const digitStrokes = isDigitChar(ch) ? getRawStrokes(ch) : null;
 
-        // 1. Core target glyph (official MOE outline for Zhuyin, real font for 123/ABC)
+        // 1. Core target glyph (MOE outline for Zhuyin, handwritten strokes for 0-9, real font for ABC)
         const coreCanvas = document.createElement('canvas');
         coreCanvas.width = size;
         coreCanvas.height = size;
         const coreCtx = coreCanvas.getContext('2d');
         coreCtx.fillStyle = '#000';
+        coreCtx.strokeStyle = '#000';
+        coreCtx.lineCap = 'round';
+        coreCtx.lineJoin = 'round';
         if (moe && typeof Path2D !== 'undefined') {
           moe.forEach((s) => coreCtx.fill(new Path2D(s.d)));
+        } else if (digitStrokes && digitStrokes.length) {
+          coreCtx.lineWidth = 28;
+          digitStrokes.forEach((pts) => drawStrokePathUpTo(coreCtx, pts, strokeLength(pts)));
         } else {
           coreCtx.font = GLYPH_FONT;
           coreCtx.textAlign = 'center';
@@ -867,6 +881,9 @@
             maskCtx.stroke(p);
             maskCtx.fill(p);
           });
+        } else if (digitStrokes && digitStrokes.length) {
+          maskCtx.lineWidth = 28 + tolWidth;
+          digitStrokes.forEach((pts) => drawStrokePathUpTo(maskCtx, pts, strokeLength(pts)));
         } else {
           maskCtx.font = GLYPH_FONT;
           maskCtx.textAlign = 'center';
@@ -943,12 +960,13 @@
 
         // Authentic dashed guide glyph:
         // - For all 37 Zhuyin symbols: official MOE Kai-style vector outlines (100% aligned with stroke tracks)
-        // - For 123 / ABC: real-font dashed glyph
+        // - For digits 0-9: handwritten rounded hollow track built directly from stroke paths (zero offset, straight '1')
+        // - For ABC: real-font dashed glyph
         const moe = getMoeZhuyin(ch);
+        const digitStrokes = isDigitChar(ch) ? getRawStrokes(ch) : null;
         guideCtx.save();
         if (moe && typeof Path2D !== 'undefined') {
           const paths = moe.map((s) => new Path2D(s.d));
-          // Fill all strokes first so overlapping joins look seamless
           guideCtx.fillStyle = 'rgba(210, 190, 165, 0.36)';
           paths.forEach((p) => guideCtx.fill(p));
           guideCtx.setLineDash([6, 5]);
@@ -956,6 +974,17 @@
           guideCtx.lineWidth = 2.4;
           guideCtx.lineJoin = 'round';
           paths.forEach((p) => guideCtx.stroke(p));
+        } else if (digitStrokes && digitStrokes.length) {
+          guideCtx.lineCap = 'round';
+          guideCtx.lineJoin = 'round';
+          // Smooth rounded hollow track (outer contour + soft cream inner track)
+          guideCtx.setLineDash([]);
+          guideCtx.strokeStyle = '#CFA57B';
+          guideCtx.lineWidth = 36;
+          digitStrokes.forEach((pts) => drawStrokePathUpTo(guideCtx, pts, strokeLength(pts)));
+          guideCtx.strokeStyle = '#F5EBDC';
+          guideCtx.lineWidth = 30;
+          digitStrokes.forEach((pts) => drawStrokePathUpTo(guideCtx, pts, strokeLength(pts)));
         } else {
           guideCtx.font = GLYPH_FONT;
           guideCtx.textAlign = 'center';

@@ -3,48 +3,48 @@
 
   const App = window.KidsApp;
 
-  // All 37 Bopomofo symbols with natural zh-TW TTS homophones + kid-friendly words
+  // All 37 Bopomofo symbols with 3 varied kid-friendly example words each
   const ZHUYIN_LIST = [
     // 聲母 (21)
-    { sym: 'ㄅ', read: '波', word: '包子', emoji: '🥟', group: '聲母' },
-    { sym: 'ㄆ', read: '坡', word: '葡萄', emoji: '🍇', group: '聲母' },
-    { sym: 'ㄇ', read: '摸', word: '貓咪', emoji: '🐱', group: '聲母' },
-    { sym: 'ㄈ', read: '佛', word: '飛機', emoji: '✈️', group: '聲母' },
-    { sym: 'ㄉ', read: '得', word: '大象', emoji: '🐘', group: '聲母' },
-    { sym: 'ㄊ', read: '特', word: '兔子', emoji: '🐰', group: '聲母' },
-    { sym: 'ㄋ', read: '呢', word: '牛奶', emoji: '🥛', group: '聲母' },
-    { sym: 'ㄌ', read: '勒', word: '老鼠', emoji: '🐭', group: '聲母' },
-    { sym: 'ㄍ', read: '哥', word: '狗狗', emoji: '🐶', group: '聲母' },
-    { sym: 'ㄎ', read: '科', word: '恐龍', emoji: '🦕', group: '聲母' },
-    { sym: 'ㄏ', read: '喝', word: '花朵', emoji: '🌸', group: '聲母' },
-    { sym: 'ㄐ', read: '雞', word: '小雞', emoji: '🐤', group: '聲母' },
-    { sym: 'ㄑ', read: '七', word: '氣球', emoji: '🎈', group: '聲母' },
-    { sym: 'ㄒ', read: '西', word: '西瓜', emoji: '🍉', group: '聲母' },
-    { sym: 'ㄓ', read: '知', word: '小豬', emoji: '🐷', group: '聲母' },
-    { sym: 'ㄔ', read: '吃', word: '車子', emoji: '🚗', group: '聲母' },
-    { sym: 'ㄕ', read: '獅', word: '獅子', emoji: '🦁', group: '聲母' },
-    { sym: 'ㄖ', read: '日', word: '太陽日', emoji: '☀️', group: '聲母' },
-    { sym: 'ㄗ', read: '資', word: '草莓籽', emoji: '🌱', group: '聲母' },
-    { sym: 'ㄘ', read: '雌', word: '刺蝟', emoji: '🦔', group: '聲母' },
-    { sym: 'ㄙ', read: '思', word: '雨傘', emoji: '☂️', group: '聲母' },
+    { sym: 'ㄅ', read: '波', group: '聲母', examples: [{ word: '包子', emoji: '🥟' }, { word: '書包', emoji: '🎒' }, { word: '布丁', emoji: '🍮' }] },
+    { sym: 'ㄆ', read: '坡', group: '聲母', examples: [{ word: '葡萄', emoji: '🍇' }, { word: '蘋果', emoji: '🍎' }, { word: '螃蟹', emoji: '🦀' }] },
+    { sym: 'ㄇ', read: '摸', group: '聲母', examples: [{ word: '貓咪', emoji: '🐱' }, { word: '帽子', emoji: '🧢' }, { word: '蜜蜂', emoji: '🐝' }] },
+    { sym: 'ㄈ', read: '佛', group: '聲母', examples: [{ word: '飛機', emoji: '✈️' }, { word: '飯糰', emoji: '🍙' }, { word: '鳳梨', emoji: '🍍' }] },
+    { sym: 'ㄉ', read: '得', group: '聲母', examples: [{ word: '大象', emoji: '🐘' }, { word: '蛋糕', emoji: '🎂' }, { word: '電燈', emoji: '💡' }] },
+    { sym: 'ㄊ', read: '特', group: '聲母', examples: [{ word: '兔子', emoji: '🐰' }, { word: '太陽', emoji: '☀️' }, { word: '糖果', emoji: '🍬' }] },
+    { sym: 'ㄋ', read: '呢', group: '聲母', examples: [{ word: '牛奶', emoji: '🥛' }, { word: '小鳥', emoji: '🐦' }, { word: '南瓜', emoji: '🎃' }] },
+    { sym: 'ㄌ', read: '勒', group: '聲母', examples: [{ word: '老鼠', emoji: '🐭' }, { word: '老虎', emoji: '🐯' }, { word: '禮物', emoji: '🎁' }] },
+    { sym: 'ㄍ', read: '哥', group: '聲母', examples: [{ word: '狗狗', emoji: '🐶' }, { word: '公車', emoji: '🚌' }, { word: '果汁', emoji: '🧃' }] },
+    { sym: 'ㄎ', read: '科', group: '聲母', examples: [{ word: '恐龍', emoji: '🦕' }, { word: '褲子', emoji: '👖' }, { word: '口罩', emoji: '😷' }] },
+    { sym: 'ㄏ', read: '喝', group: '聲母', examples: [{ word: '花朵', emoji: '🌸' }, { word: '猴子', emoji: '🐵' }, { word: '蝴蝶', emoji: '🦋' }] },
+    { sym: 'ㄐ', read: '雞', group: '聲母', examples: [{ word: '小雞', emoji: '🐤' }, { word: '橘子', emoji: '🍊' }, { word: '雞蛋', emoji: '🥚' }] },
+    { sym: 'ㄑ', read: '七', group: '聲母', examples: [{ word: '氣球', emoji: '🎈' }, { word: '企鵝', emoji: '🐧' }, { word: '汽車', emoji: '🚗' }] },
+    { sym: 'ㄒ', read: '西', group: '聲母', examples: [{ word: '西瓜', emoji: '🍉' }, { word: '星星', emoji: '⭐' }, { word: '鞋子', emoji: '👟' }] },
+    { sym: 'ㄓ', read: '知', group: '聲母', examples: [{ word: '小豬', emoji: '🐷' }, { word: '蜘蛛', emoji: '🕷️' }, { word: '竹子', emoji: '🎋' }] },
+    { sym: 'ㄔ', read: '吃', group: '聲母', examples: [{ word: '車子', emoji: '🚗' }, { word: '長頸鹿', emoji: '🦒' }, { word: '茶杯', emoji: '🍵' }] },
+    { sym: 'ㄕ', read: '獅', group: '聲母', examples: [{ word: '獅子', emoji: '🦁' }, { word: '書本', emoji: '📖' }, { word: '手套', emoji: '🧤' }] },
+    { sym: 'ㄖ', read: '日', group: '聲母', examples: [{ word: '太陽日', emoji: '☀️' }, { word: '熱狗', emoji: '🌭' }, { word: '日曆', emoji: '📅' }] },
+    { sym: 'ㄗ', read: '資', group: '聲母', examples: [{ word: '草莓籽', emoji: '🌱' }, { word: '嘴巴', emoji: '👄' }, { word: '足球', emoji: '⚽' }] },
+    { sym: 'ㄘ', read: '雌', group: '聲母', examples: [{ word: '刺蝟', emoji: '🦔' }, { word: '草莓', emoji: '🍓' }, { word: '彩虹', emoji: '🌈' }] },
+    { sym: 'ㄙ', read: '思', group: '聲母', examples: [{ word: '雨傘', emoji: '☂️' }, { word: '松鼠', emoji: '🐿️' }, { word: '三明治', emoji: '🥪' }] },
     // 介音 (3)
-    { sym: 'ㄧ', read: '衣', word: '衣服', emoji: '👕', group: '介音' },
-    { sym: 'ㄨ', read: '屋', word: '烏龜', emoji: '🐢', group: '介音' },
-    { sym: 'ㄩ', read: '魚', word: '小魚', emoji: '🐟', group: '介音' },
+    { sym: 'ㄧ', read: '衣', group: '介音', examples: [{ word: '衣服', emoji: '👕' }, { word: '椅子', emoji: '🪑' }, { word: '醫生', emoji: '🩺' }] },
+    { sym: 'ㄨ', read: '屋', group: '介音', examples: [{ word: '烏龜', emoji: '🐢' }, { word: '房子屋', emoji: '🏠' }, { word: '無尾熊', emoji: '🐨' }] },
+    { sym: 'ㄩ', read: '魚', group: '介音', examples: [{ word: '小魚', emoji: '🐟' }, { word: '雨傘', emoji: '☂️' }, { word: '月亮', emoji: '🌙' }] },
     // 韻母 (13)
-    { sym: 'ㄚ', read: '阿', word: '阿姨', emoji: '👩', group: '韻母' },
-    { sym: 'ㄛ', read: '喔', word: '公雞喔', emoji: '🐓', group: '韻母' },
-    { sym: 'ㄜ', read: '鵝', word: '天鵝', emoji: '🦢', group: '韻母' },
-    { sym: 'ㄝ', read: '耶', word: '樹葉', emoji: '🍃', group: '韻母' },
-    { sym: 'ㄞ', read: '哀', word: '愛心', emoji: '❤️', group: '韻母' },
-    { sym: 'ㄟ', read: '欸', word: '杯子', emoji: '🥤', group: '韻母' },
-    { sym: 'ㄠ', read: '凹', word: '包包', emoji: '🎒', group: '韻母' },
-    { sym: 'ㄡ', read: '歐', word: '海鷗', emoji: '🕊️', group: '韻母' },
-    { sym: 'ㄢ', read: '安', word: '高山', emoji: '⛰️', group: '韻母' },
-    { sym: 'ㄣ', read: '恩', word: '大門', emoji: '🚪', group: '韻母' },
-    { sym: 'ㄤ', read: '昂', word: '糖果', emoji: '🍬', group: '韻母' },
-    { sym: 'ㄥ', read: '亨', word: '蜜蜂', emoji: '🐝', group: '韻母' },
-    { sym: 'ㄦ', read: '兒', word: '耳朵', emoji: '👂', group: '韻母' }
+    { sym: 'ㄚ', read: '阿', group: '韻母', examples: [{ word: '阿姨', emoji: '👩' }, { word: '小鴨', emoji: '🦆' }, { word: '西瓜', emoji: '🍉' }] },
+    { sym: 'ㄛ', read: '喔', group: '韻母', examples: [{ word: '公雞喔', emoji: '🐓' }, { word: '蘿蔔', emoji: '🥕' }, { word: '蘋果', emoji: '🍎' }] },
+    { sym: 'ㄜ', read: '鵝', group: '韻母', examples: [{ word: '天鵝', emoji: '🦢' }, { word: '車子', emoji: '🚗' }, { word: '可樂', emoji: '🥤' }] },
+    { sym: 'ㄝ', read: '耶', group: '韻母', examples: [{ word: '樹葉', emoji: '🍃' }, { word: '蝴蝶', emoji: '🦋' }, { word: '雪花', emoji: '❄️' }] },
+    { sym: 'ㄞ', read: '哀', group: '韻母', examples: [{ word: '愛心', emoji: '❤️' }, { word: '白菜', emoji: '🥬' }, { word: '牛奶', emoji: '🥛' }] },
+    { sym: 'ㄟ', read: '欸', group: '韻母', examples: [{ word: '杯子', emoji: '🥤' }, { word: '飛機', emoji: '✈️' }, { word: '草莓', emoji: '🍓' }] },
+    { sym: 'ㄠ', read: '凹', group: '韻母', examples: [{ word: '包包', emoji: '🎒' }, { word: '小貓', emoji: '🐱' }, { word: '桃子', emoji: '🍑' }] },
+    { sym: 'ㄡ', read: '歐', group: '韻母', examples: [{ word: '海鷗', emoji: '🕊️' }, { word: '小狗', emoji: '🐶' }, { word: '猴子', emoji: '🐵' }] },
+    { sym: 'ㄢ', read: '安', group: '韻母', examples: [{ word: '高山', emoji: '⛰️' }, { word: '飯糰', emoji: '🍙' }, { word: '香蕉', emoji: '🍌' }] },
+    { sym: 'ㄣ', read: '恩', group: '韻母', examples: [{ word: '大門', emoji: '🚪' }, { word: '森林', emoji: '🌲' }, { word: '盆栽', emoji: '🪴' }] },
+    { sym: 'ㄤ', read: '昂', group: '韻母', examples: [{ word: '糖果', emoji: '🍬' }, { word: '綿羊', emoji: '🐑' }, { word: '大象', emoji: '🐘' }] },
+    { sym: 'ㄥ', read: '亨', group: '韻母', examples: [{ word: '蜜蜂', emoji: '🐝' }, { word: '電燈', emoji: '💡' }, { word: '風箏', emoji: '🪁' }] },
+    { sym: 'ㄦ', read: '兒', group: '韻母', examples: [{ word: '耳朵', emoji: '👂' }, { word: '兒童', emoji: '🧒' }, { word: '耳機', emoji: '🎧' }] }
   ];
 
   // ==================== GAME 2: 注音練習 (zhuyin) ====================
@@ -87,30 +87,42 @@
 
         const board = body.querySelector('#zy-board');
         const spotlight = body.querySelector('#zy-spotlight');
+        const wordCycleIdx = {};
         let lastItem = ZHUYIN_LIST[0];
+        let lastEx = ZHUYIN_LIST[0].examples[0];
 
         function selectSymbol(item, tileEl) {
+          const isSame = lastItem && lastItem.sym === item.sym;
+          const prevIdx = wordCycleIdx[item.sym] ?? -1;
+          const nextIdx = isSame ? (prevIdx + 1) % item.examples.length : (prevIdx === -1 ? 0 : prevIdx);
+          wordCycleIdx[item.sym] = nextIdx;
+          const ex = item.examples[nextIdx];
+
           lastItem = item;
+          lastEx = ex;
           App.sfx.pop(720);
           spotlight.querySelector('.spotlight-symbol').textContent = item.sym;
-          spotlight.querySelector('.spotlight-emoji').textContent = item.emoji;
-          spotlight.querySelector('.spotlight-word').textContent = `${item.sym}・${item.word}`;
+          spotlight.querySelector('.spotlight-emoji').textContent = ex.emoji;
+          spotlight.querySelector('.spotlight-word').textContent = `${item.sym}・${ex.word}`;
+          if (tileEl) {
+            tileEl.querySelector('.zhuyin-mini').textContent = ex.emoji;
+          }
           body.querySelectorAll('.zhuyin-tile').forEach((t) => t.classList.remove('active-speak'));
           if (tileEl) tileEl.classList.add('active-speak');
           App.playZhuyin(item.sym, {
             force: true,
-            onEnded: () => App.speak(item.word, 'zh-TW', true)
+            onEnded: () => App.speak(ex.word, 'zh-TW', true)
           });
         }
 
         body.querySelector('#zy-replay').addEventListener('click', () => {
           App.playZhuyin(lastItem.sym, {
             force: true,
-            onEnded: () => App.speak(lastItem.word, 'zh-TW', true)
+            onEnded: () => App.speak(lastEx.word, 'zh-TW', true)
           });
         });
 
-        const speakWordOnly = () => App.speak(lastItem.word, 'zh-TW', true);
+        const speakWordOnly = () => App.speak(lastEx.word, 'zh-TW', true);
         body.querySelector('#zy-speak-word').addEventListener('click', speakWordOnly);
         body.querySelector('#zy-word-btn').addEventListener('click', speakWordOnly);
 
@@ -123,7 +135,7 @@
           ZHUYIN_LIST.filter((z) => z.group === grp).forEach((item) => {
             const btn = document.createElement('button');
             btn.className = 'zhuyin-tile';
-            btn.innerHTML = `<span class="zhuyin-char">${item.sym}</span><span class="zhuyin-mini">${item.emoji}</span>`;
+            btn.innerHTML = `<span class="zhuyin-char">${item.sym}</span><span class="zhuyin-mini">${item.examples[0].emoji}</span>`;
             btn.addEventListener('click', () => selectSymbol(item, btn));
             grid.appendChild(btn);
           });
@@ -133,16 +145,23 @@
         });
       }
 
+      let quizDeck = [];
+      function nextQuizTarget() {
+        if (quizDeck.length === 0) quizDeck = App.shuffle(ZHUYIN_LIST);
+        return quizDeck.pop();
+      }
+
       function renderQuiz(shouldSpeak = true) {
-        const pool = App.shuffle(ZHUYIN_LIST);
-        currentTarget = pool[0];
-        const options = App.shuffle(pool.slice(0, 4));
+        currentTarget = nextQuizTarget();
+        const targetEx = App.pickRandom(currentTarget.examples);
+        const distractors = App.shuffle(ZHUYIN_LIST.filter((z) => z.sym !== currentTarget.sym)).slice(0, 3);
+        const options = App.shuffle([currentTarget, ...distractors]);
 
         body.innerHTML = `
           <div class="customer-area">
             <div class="customer-avatar">🦉</div>
             <div class="speech-bubble">
-              <p>請聽聲音，找出「<strong>${currentTarget.word}</strong> ${currentTarget.emoji}」開頭或代表的注音符號！</p>
+              <p>請聽聲音，找出「<strong>${targetEx.word}</strong> ${targetEx.emoji}」開頭或代表的注音符號！</p>
               <div class="speech-actions">
                 <button id="zy-quiz-speak" class="mini-pill">🔈 再聽一次發音</button>
               </div>
@@ -158,7 +177,7 @@
         const speakPrompt = () => {
           App.playZhuyin(currentTarget.sym, {
             force: true,
-            onEnded: () => App.speak(`${currentTarget.word}的注音`, 'zh-TW', true)
+            onEnded: () => App.speak(`${targetEx.word}的注音`, 'zh-TW', true)
           });
         };
         body.querySelector('#zy-quiz-speak').addEventListener('click', speakPrompt);
@@ -171,17 +190,18 @@
             if (opt.sym === currentTarget.sym) {
               btn.classList.add('correct');
               App.showCelebration({
-                emoji: `${currentTarget.emoji}🎉`,
+                emoji: `${targetEx.emoji}🎉`,
                 title: '答對了！你好厲害！',
-                equation: `${currentTarget.sym} ＝ ${currentTarget.word}`,
+                equation: `${currentTarget.sym} ＝ ${targetEx.word}`,
                 message: `你認識注音「${currentTarget.sym}」囉！`,
-                speakText: `答對了！${currentTarget.word}`,
+                speakText: `答對了！${targetEx.word}`,
                 onNext: () => renderQuiz(true)
               });
             } else {
               btn.classList.add('wrong');
               App.sfx.nudge();
-              const msg = `那是「${opt.sym}」（${opt.word}），再聽一次找找看喔！`;
+              const optWord = opt.examples[0].word;
+              const msg = `那是「${opt.sym}」（${optWord}），再聽一次找找看喔！`;
               feedbackEl.textContent = msg;
               feedbackEl.className = 'feedback-banner warn';
               App.playZhuyin(opt.sym, {
@@ -195,7 +215,7 @@
 
         if (shouldSpeak) {
           App.playZhuyin(currentTarget.sym, {
-            onEnded: () => App.speak(`${currentTarget.word}的注音`, 'zh-TW')
+            onEnded: () => App.speak(`${targetEx.word}的注音`, 'zh-TW')
           });
         }
       }
@@ -222,19 +242,45 @@
     { word: '兔', emoji: '🐰', init: 'ㄊ', final: 'ㄨ', tone: 'ˋ', hint: 'ㄊ + ㄨ（四聲）' },
     { word: '虎', emoji: '🐯', init: 'ㄏ', final: 'ㄨ', tone: 'ˇ', hint: 'ㄏ + ㄨ（三聲）' },
     { word: '鹿', emoji: '🦌', init: 'ㄌ', final: 'ㄨ', tone: 'ˋ', hint: 'ㄌ + ㄨ（四聲）' },
+    { word: '猴', emoji: '🐵', init: 'ㄏ', final: 'ㄡ', tone: 'ˊ', hint: 'ㄏ + ㄡ（二聲）' },
+    { word: '蜂', emoji: '🐝', init: 'ㄈ', final: 'ㄥ', tone: 'ˉ', hint: 'ㄈ + ㄥ（一聲）' },
+    { word: '鼠', emoji: '🐭', init: 'ㄕ', final: 'ㄨ', tone: 'ˇ', hint: 'ㄕ + ㄨ（三聲）' },
+    { word: '蛇', emoji: '🐍', init: 'ㄕ', final: 'ㄜ', tone: 'ˊ', hint: 'ㄕ + ㄜ（二聲）' },
+    { word: '雞', emoji: '🐔', init: 'ㄐ', final: 'ㄧ', tone: 'ˉ', hint: 'ㄐ + ㄧ（一聲）' },
+    { word: '鴨', emoji: '🦆', init: 'ㄧ', final: 'ㄚ', tone: 'ˉ', hint: 'ㄧ + ㄚ（一聲）' },
+    { word: '蛙', emoji: '🐸', init: 'ㄨ', final: 'ㄚ', tone: 'ˉ', hint: 'ㄨ + ㄚ（一聲）' },
+    { word: '羊', emoji: '🐑', init: 'ㄧ', final: 'ㄤ', tone: 'ˊ', hint: 'ㄧ + ㄤ（二聲）' },
     { word: '車', emoji: '🚗', init: 'ㄔ', final: 'ㄜ', tone: 'ˉ', hint: 'ㄔ + ㄜ（一聲）' },
     { word: '書', emoji: '📖', init: 'ㄕ', final: 'ㄨ', tone: 'ˉ', hint: 'ㄕ + ㄨ（一聲）' },
     { word: '筆', emoji: '✏️', init: 'ㄅ', final: 'ㄧ', tone: 'ˇ', hint: 'ㄅ + ㄧ（三聲）' },
     { word: '樹', emoji: '🌳', init: 'ㄕ', final: 'ㄨ', tone: 'ˋ', hint: 'ㄕ + ㄨ（四聲）' },
+    { word: '草', emoji: '🌿', init: 'ㄘ', final: 'ㄠ', tone: 'ˇ', hint: 'ㄘ + ㄠ（三聲）' },
+    { word: '葉', emoji: '🍃', init: 'ㄧ', final: 'ㄝ', tone: 'ˋ', hint: 'ㄧ + ㄝ（四聲）' },
     { word: '糖', emoji: '🍬', init: 'ㄊ', final: 'ㄤ', tone: 'ˊ', hint: 'ㄊ + ㄤ（二聲）' },
     { word: '蛋', emoji: '🥚', init: 'ㄉ', final: 'ㄢ', tone: 'ˋ', hint: 'ㄉ + ㄢ（四聲）' },
     { word: '飯', emoji: '🍚', init: 'ㄈ', final: 'ㄢ', tone: 'ˋ', hint: 'ㄈ + ㄢ（四聲）' },
+    { word: '茶', emoji: '🍵', init: 'ㄔ', final: 'ㄚ', tone: 'ˊ', hint: 'ㄔ + ㄚ（二聲）' },
+    { word: '湯', emoji: '🍲', init: 'ㄊ', final: 'ㄤ', tone: 'ˉ', hint: 'ㄊ + ㄤ（一聲）' },
+    { word: '桃', emoji: '🍑', init: 'ㄊ', final: 'ㄠ', tone: 'ˊ', hint: 'ㄊ + ㄠ（二聲）' },
+    { word: '梨', emoji: '🍐', init: 'ㄌ', final: 'ㄧ', tone: 'ˊ', hint: 'ㄌ + ㄧ（二聲）' },
+    { word: '莓', emoji: '🍓', init: 'ㄇ', final: 'ㄟ', tone: 'ˊ', hint: 'ㄇ + ㄟ（二聲）' },
+    { word: '奶', emoji: '🥛', init: 'ㄋ', final: 'ㄞ', tone: 'ˇ', hint: 'ㄋ + ㄞ（三聲）' },
+    { word: '菜', emoji: '🥬', init: 'ㄘ', final: 'ㄞ', tone: 'ˋ', hint: 'ㄘ + ㄞ（四聲）' },
     { word: '帽', emoji: '🧢', init: 'ㄇ', final: 'ㄠ', tone: 'ˋ', hint: 'ㄇ + ㄠ（四聲）' },
+    { word: '褲', emoji: '👖', init: 'ㄎ', final: 'ㄨ', tone: 'ˋ', hint: 'ㄎ + ㄨ（四聲）' },
+    { word: '傘', emoji: '☂️', init: 'ㄙ', final: 'ㄢ', tone: 'ˇ', hint: 'ㄙ + ㄢ（三聲）' },
     { word: '燈', emoji: '💡', init: 'ㄉ', final: 'ㄥ', tone: 'ˉ', hint: 'ㄉ + ㄥ（一聲）' },
     { word: '門', emoji: '🚪', init: 'ㄇ', final: 'ㄣ', tone: 'ˊ', hint: 'ㄇ + ㄣ（二聲）' },
     { word: '杯', emoji: '🥤', init: 'ㄅ', final: 'ㄟ', tone: 'ˉ', hint: 'ㄅ + ㄟ（一聲）' },
     { word: '包', emoji: '🎒', init: 'ㄅ', final: 'ㄠ', tone: 'ˉ', hint: 'ㄅ + ㄠ（一聲）' },
-    { word: '山', emoji: '⛰️', init: 'ㄕ', final: 'ㄢ', tone: 'ˉ', hint: 'ㄕ + ㄢ（一聲）' }
+    { word: '山', emoji: '⛰️', init: 'ㄕ', final: 'ㄢ', tone: 'ˉ', hint: 'ㄕ + ㄢ（一聲）' },
+    { word: '風', emoji: '💨', init: 'ㄈ', final: 'ㄥ', tone: 'ˉ', hint: 'ㄈ + ㄥ（一聲）' },
+    { word: '雷', emoji: '⚡', init: 'ㄌ', final: 'ㄟ', tone: 'ˊ', hint: 'ㄌ + ㄟ（二聲）' },
+    { word: '月', emoji: '🌙', init: 'ㄩ', final: 'ㄝ', tone: 'ˋ', hint: 'ㄩ + ㄝ（四聲）' },
+    { word: '手', emoji: '✋', init: 'ㄕ', final: 'ㄡ', tone: 'ˇ', hint: 'ㄕ + ㄡ（三聲）' },
+    { word: '鼻', emoji: '👃', init: 'ㄅ', final: 'ㄧ', tone: 'ˊ', hint: 'ㄅ + ㄧ（二聲）' },
+    { word: '牙', emoji: '🦷', init: 'ㄧ', final: 'ㄚ', tone: 'ˊ', hint: 'ㄧ + ㄚ（二聲）' },
+    { word: '鼓', emoji: '🥁', init: 'ㄍ', final: 'ㄨ', tone: 'ˇ', hint: 'ㄍ + ㄨ（三聲）' }
   ];
 
   // Three-symbol combinations: 聲母 + 介音 (ㄧ/ㄨ/ㄩ) + 韻母
@@ -249,16 +295,31 @@
     { word: '果', emoji: '🍎', init: 'ㄍ', medial: 'ㄨ', final: 'ㄛ', tone: 'ˇ', hint: 'ㄍ + ㄨ + ㄛ（三聲）' },
     { word: '火', emoji: '🔥', init: 'ㄏ', medial: 'ㄨ', final: 'ㄛ', tone: 'ˇ', hint: 'ㄏ + ㄨ + ㄛ（三聲）' },
     { word: '桌', emoji: '🪑', init: 'ㄓ', medial: 'ㄨ', final: 'ㄛ', tone: 'ˉ', hint: 'ㄓ + ㄨ + ㄛ（一聲）' },
+    { word: '鍋', emoji: '🍳', init: 'ㄍ', medial: 'ㄨ', final: 'ㄛ', tone: 'ˉ', hint: 'ㄍ + ㄨ + ㄛ（一聲）' },
     { word: '船', emoji: '⛵', init: 'ㄔ', medial: 'ㄨ', final: 'ㄢ', tone: 'ˊ', hint: 'ㄔ + ㄨ + ㄢ（二聲）' },
     { word: '雪', emoji: '❄️', init: 'ㄒ', medial: 'ㄩ', final: 'ㄝ', tone: 'ˇ', hint: 'ㄒ + ㄩ + ㄝ（三聲）' },
+    { word: '鞋', emoji: '👟', init: 'ㄒ', medial: 'ㄧ', final: 'ㄝ', tone: 'ˊ', hint: 'ㄒ + ㄧ + ㄝ（二聲）' },
+    { word: '蝶', emoji: '🦋', init: 'ㄉ', medial: 'ㄧ', final: 'ㄝ', tone: 'ˊ', hint: 'ㄉ + ㄧ + ㄝ（二聲）' },
     { word: '熊', emoji: '🐻', init: 'ㄒ', medial: 'ㄩ', final: 'ㄥ', tone: 'ˊ', hint: 'ㄒ + ㄩ + ㄥ（二聲）' },
+    { word: '龍', emoji: '🐉', init: 'ㄌ', medial: 'ㄨ', final: 'ㄥ', tone: 'ˊ', hint: 'ㄌ + ㄨ + ㄥ（二聲）' },
+    { word: '鐘', emoji: '⏰', init: 'ㄓ', medial: 'ㄨ', final: 'ㄥ', tone: 'ˉ', hint: 'ㄓ + ㄨ + ㄥ（一聲）' },
     { word: '星', emoji: '⭐', init: 'ㄒ', medial: 'ㄧ', final: 'ㄥ', tone: 'ˉ', hint: 'ㄒ + ㄧ + ㄥ（一聲）' },
+    { word: '冰', emoji: '🧊', init: 'ㄅ', medial: 'ㄧ', final: 'ㄥ', tone: 'ˉ', hint: 'ㄅ + ㄧ + ㄥ（一聲）' },
+    { word: '餅', emoji: '🍪', init: 'ㄅ', medial: 'ㄧ', final: 'ㄥ', tone: 'ˇ', hint: 'ㄅ + ㄧ + ㄥ（三聲）' },
     { word: '牛', emoji: '🐮', init: 'ㄋ', medial: 'ㄧ', final: 'ㄡ', tone: 'ˊ', hint: 'ㄋ + ㄧ + ㄡ（二聲）' },
     { word: '球', emoji: '⚽', init: 'ㄑ', medial: 'ㄧ', final: 'ㄡ', tone: 'ˊ', hint: 'ㄑ + ㄧ + ㄡ（二聲）' },
     { word: '天', emoji: '☁️', init: 'ㄊ', medial: 'ㄧ', final: 'ㄢ', tone: 'ˉ', hint: 'ㄊ + ㄧ + ㄢ（一聲）' },
     { word: '麵', emoji: '🍜', init: 'ㄇ', medial: 'ㄧ', final: 'ㄢ', tone: 'ˋ', hint: 'ㄇ + ㄧ + ㄢ（四聲）' },
+    { word: '田', emoji: '🌾', init: 'ㄊ', medial: 'ㄧ', final: 'ㄢ', tone: 'ˊ', hint: 'ㄊ + ㄧ + ㄢ（二聲）' },
     { word: '象', emoji: '🐘', init: 'ㄒ', medial: 'ㄧ', final: 'ㄤ', tone: 'ˋ', hint: 'ㄒ + ㄧ + ㄤ（四聲）' },
-    { word: '水', emoji: '💧', init: 'ㄕ', medial: 'ㄨ', final: 'ㄟ', tone: 'ˇ', hint: 'ㄕ + ㄨ + ㄟ（三聲）' }
+    { word: '箱', emoji: '📦', init: 'ㄒ', medial: 'ㄧ', final: 'ㄤ', tone: 'ˉ', hint: 'ㄒ + ㄧ + ㄤ（一聲）' },
+    { word: '床', emoji: '🛏️', init: 'ㄔ', medial: 'ㄨ', final: 'ㄤ', tone: 'ˊ', hint: 'ㄔ + ㄨ + ㄤ（二聲）' },
+    { word: '窗', emoji: '🪟', init: 'ㄔ', medial: 'ㄨ', final: 'ㄤ', tone: 'ˉ', hint: 'ㄔ + ㄨ + ㄤ（一聲）' },
+    { word: '光', emoji: '✨', init: 'ㄍ', medial: 'ㄨ', final: 'ㄤ', tone: 'ˉ', hint: 'ㄍ + ㄨ + ㄤ（一聲）' },
+    { word: '水', emoji: '💧', init: 'ㄕ', medial: 'ㄨ', final: 'ㄟ', tone: 'ˇ', hint: 'ㄕ + ㄨ + ㄟ（三聲）' },
+    { word: '龜', emoji: '🐢', init: 'ㄍ', medial: 'ㄨ', final: 'ㄟ', tone: 'ˉ', hint: 'ㄍ + ㄨ + ㄟ（一聲）' },
+    { word: '嘴', emoji: '👄', init: 'ㄗ', medial: 'ㄨ', final: 'ㄟ', tone: 'ˇ', hint: 'ㄗ + ㄨ + ㄟ（三聲）' },
+    { word: '筷', emoji: '🥢', init: 'ㄎ', medial: 'ㄨ', final: 'ㄞ', tone: 'ˋ', hint: 'ㄎ + ㄨ + ㄞ（四聲）' }
   ];
 
   const TONES = [
@@ -268,10 +329,10 @@
     { mark: 'ˋ', label: '四聲' }
   ];
 
-  const INITIAL_POOL = ['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ', 'ㄉ', 'ㄊ', 'ㄋ', 'ㄌ', 'ㄍ', 'ㄎ', 'ㄏ', 'ㄐ', 'ㄑ', 'ㄒ', 'ㄓ', 'ㄔ', 'ㄕ'];
+  const INITIAL_POOL = ['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ', 'ㄉ', 'ㄊ', 'ㄋ', 'ㄌ', 'ㄍ', 'ㄎ', 'ㄏ', 'ㄐ', 'ㄑ', 'ㄒ', 'ㄓ', 'ㄔ', 'ㄕ', 'ㄗ', 'ㄘ', 'ㄙ', 'ㄧ', 'ㄨ', 'ㄩ'];
   const MEDIAL_POOL = ['ㄧ', 'ㄨ', 'ㄩ'];
-  const FINAL_POOL = ['ㄚ', 'ㄛ', 'ㄜ', 'ㄝ', 'ㄧ', 'ㄨ', 'ㄟ', 'ㄠ', 'ㄡ', 'ㄢ', 'ㄣ', 'ㄤ', 'ㄥ'];
-  const FINAL_POOL_3 = ['ㄚ', 'ㄛ', 'ㄝ', 'ㄟ', 'ㄠ', 'ㄡ', 'ㄢ', 'ㄤ', 'ㄥ'];
+  const FINAL_POOL = ['ㄚ', 'ㄛ', 'ㄜ', 'ㄝ', 'ㄞ', 'ㄟ', 'ㄠ', 'ㄡ', 'ㄢ', 'ㄣ', 'ㄤ', 'ㄥ', 'ㄧ', 'ㄨ'];
+  const FINAL_POOL_3 = ['ㄚ', 'ㄛ', 'ㄝ', 'ㄞ', 'ㄟ', 'ㄠ', 'ㄡ', 'ㄢ', 'ㄤ', 'ㄥ'];
 
   App.registerGame('pinyin', {
     mount(container) {
@@ -307,10 +368,18 @@
         return App.shuffle([answer, ...others]);
       }
 
+      const pinyinDecks = { two: [], three: [], mix: [] };
       function pickWord() {
-        if (comboMode === 'two') return App.pickRandom(PINYIN_WORDS_2);
-        if (comboMode === 'three') return App.pickRandom(PINYIN_WORDS_3);
-        return App.pickRandom([...PINYIN_WORDS_2, ...PINYIN_WORDS_3]);
+        const deck = pinyinDecks[comboMode];
+        if (!deck.length) {
+          const source = comboMode === 'two'
+            ? PINYIN_WORDS_2
+            : comboMode === 'three'
+              ? PINYIN_WORDS_3
+              : [...PINYIN_WORDS_2, ...PINYIN_WORDS_3];
+          pinyinDecks[comboMode] = App.shuffle(source);
+        }
+        return pinyinDecks[comboMode].pop();
       }
 
       function renderRound(shouldSpeak = true) {

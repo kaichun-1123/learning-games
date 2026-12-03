@@ -266,8 +266,10 @@
       container.innerHTML = `
         <div class="mode-bar">
           <div class="mode-tabs">
-            <button class="mode-tab active" data-size="5">🐣 簡單 5×5</button>
-            <button class="mode-tab" data-size="7">🚀 挑戰 7×7</button>
+            <button class="mode-tab active" data-size="5">🐣 5×5 入門</button>
+            <button class="mode-tab" data-size="7">🌟 7×7 標準</button>
+            <button class="mode-tab" data-size="9">🚀 9×9 進階</button>
+            <button class="mode-tab" data-size="11">👑 11×11 大師</button>
           </div>
         </div>
         <section class="panel-card" id="maze-body"></section>
@@ -278,7 +280,10 @@
       function renderMaze() {
         const gridEl = body.querySelector('#maze-grid');
         if (!gridEl) return;
-        gridEl.style.gridTemplateColumns = `repeat(${size}, auto)`;
+        const maxBoardPx = Math.min(320, window.innerWidth - 68);
+        const cellPx = Math.max(22, Math.min(44, Math.floor((maxBoardPx - (size - 1) * 3 - 12) / size)));
+        const fontPx = Math.max(13, Math.floor(cellPx * 0.62));
+        gridEl.style.gridTemplateColumns = `repeat(${size}, ${cellPx}px)`;
         gridEl.innerHTML = '';
 
         for (let r = 0; r < size; r++) {
@@ -286,6 +291,9 @@
             const cell = document.createElement('div');
             const isWall = maze[r][c] === 1;
             cell.className = 'maze-cell';
+            cell.style.width = `${cellPx}px`;
+            cell.style.height = `${cellPx}px`;
+            cell.style.fontSize = `${fontPx}px`;
             if (isWall) {
               cell.classList.add('wall');
               cell.textContent = '🌳';
