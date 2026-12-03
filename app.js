@@ -235,7 +235,11 @@
 
   function renderAvatarPicker() {
     el.avatarPickerGrid.innerHTML = '';
-    App.AVATARS.forEach((item) => {
+    const editingProfile = editingProfileId
+      ? App.getProfiles().find((p) => p.id === editingProfileId)
+      : null;
+    const pool = editingProfile ? App.getUnlockedAvatarList(editingProfile) : App.AVATARS;
+    pool.forEach((item) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `avatar-choice-btn ${pickedAvatar === item.emoji ? 'active' : ''}`;

@@ -2486,3 +2486,215 @@ body {
   .piano-key { height: 132px; }
   .piano-note-name { font-size: 0.68rem; }
 }
+
+
+/* ==================== REWARD CENTER & GACHA ==================== */
+.reward-modal-card {
+  max-width: 560px;
+}
+
+.reward-stats-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.reward-stat-pill {
+  background: #FFF9EE;
+  border: 2px solid #F3D9B1;
+  border-radius: 14px;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.reward-stat-pill strong {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.35rem;
+  color: #D46B08;
+}
+
+.reward-stat-pill.avail { background: #FFFBE6; border-color: #FFD166; }
+.reward-stat-pill.avail strong { color: #D48806; }
+.reward-stat-pill.spent { background: #F9F0FF; border-color: #D3ADF7; }
+.reward-stat-pill.spent strong { color: #722ED1; }
+
+.reward-title-banner {
+  background: linear-gradient(90deg, #FFF3D6, #FFE6F0);
+  border: 2px solid #FFD591;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-main);
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.reward-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.reward-tab {
+  padding: 9px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--border-soft);
+  background: #FFF;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.reward-tab.active {
+  background: var(--primary);
+  border-color: var(--primary-dark);
+  color: #FFF;
+}
+
+.reward-pane.hidden { display: none; }
+
+.gacha-series-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.gacha-machine-box {
+  background: linear-gradient(180deg, #FFF7E6, #FFE8CC);
+  border: 3px dashed #FFB74D;
+  border-radius: 20px;
+  padding: 16px 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.gacha-capsule {
+  font-size: 4rem;
+  line-height: 1.1;
+}
+
+.gacha-capsule.shaking {
+  animation: gachaShake 0.16s ease-in-out infinite;
+}
+
+.gacha-capsule.pop-reveal {
+  animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes gachaShake {
+  0%, 100% { transform: rotate(-10deg) scale(1.05); }
+  50% { transform: rotate(10deg) scale(1.05); }
+}
+
+.gacha-result-text {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.gacha-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.gacha-actions .hidden { display: none; }
+
+.gacha-pool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+  color: var(--text-main);
+}
+
+.catalog-section {
+  margin-bottom: 14px;
+}
+
+.catalog-section-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.avatar-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.avatar-catalog-card {
+  position: relative;
+  background: #FFFBF2;
+  border: 2px solid #F3E2CA;
+  border-radius: 14px;
+  padding: 12px 4px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.avatar-catalog-card.equipped {
+  background: #E6F7FF;
+  border-color: #4D96FF;
+  box-shadow: 0 0 0 2px rgba(77, 150, 255, 0.25);
+}
+
+.avatar-catalog-card.locked {
+  background: #F5F5F5;
+  border-style: dashed;
+  border-color: #D9D9D9;
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.avatar-catalog-card.locked .cat-av-emoji {
+  filter: grayscale(1) opacity(0.42);
+}
+
+.cat-av-emoji { font-size: 2rem; line-height: 1.1; }
+.cat-av-name { font-size: 0.76rem; font-weight: 800; color: var(--text-main); }
+.cat-av-status { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); }
+.avatar-catalog-card.equipped .cat-av-status { color: #0958D9; }
+
+.rar-tag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  color: #FFF;
+}
+
+.rar-common { background: #8C8C8C; }
+.rar-rare { background: #1890FF; }
+.rar-legend { background: linear-gradient(90deg, #FA8C16, #EB2F96); }
+
+@media (max-width: 520px) {
+  .avatar-catalog-grid { grid-template-columns: repeat(3, 1fr); }
+}

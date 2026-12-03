@@ -7,19 +7,75 @@
   const VOICE_RATE_KEY = 'little_shop_voice_rate_v1';
   const ZHUYIN_VOL_KEY = 'little_shop_zhuyin_vol_v1';
 
+  // 5 basic animal avatars (free from the start)
   const AVATARS = [
     { emoji: '🐰', defaultName: '小兔寶' },
     { emoji: '🐻', defaultName: '小熊寶' },
     { emoji: '🐱', defaultName: '小貓咪' },
     { emoji: '🐶', defaultName: '小狗狗' },
-    { emoji: '🦄', defaultName: '獨角獸' },
-    { emoji: '🦁', defaultName: '小獅子' },
-    { emoji: '🐼', defaultName: '小熊貓' },
-    { emoji: '🦊', defaultName: '小狐狸' },
-    { emoji: '🐸', defaultName: '小青蛙' },
-    { emoji: '🐧', defaultName: '小企鵝' },
-    { emoji: '🦖', defaultName: '小恐龍' },
-    { emoji: '🦋', defaultName: '小蝴蝶' }
+    { emoji: '🐼', defaultName: '小熊貓' }
+  ];
+
+  // Milestone rare avatars unlocked automatically by cumulative totalStars (free, no spending)
+  const MILESTONE_AVATARS = [
+    { emoji: '👸', name: '皇冠小公主', stars: 10 },
+    { emoji: '🦸', name: '超人小英雄', stars: 20 },
+    { emoji: '🧚', name: '彩虹小仙子', stars: 30 },
+    { emoji: '🧙', name: '星星魔法師', stars: 45 },
+    { emoji: '🧑‍🚀', name: '太空探險家', stars: 60 },
+    { emoji: '🐉', name: '金色神龍', stars: 80 }
+  ];
+
+  // Extensible Gacha Series (add gen3, gen4... anytime; catalogs & progress auto-separate!)
+  const GACHA_COST = 10;
+  const GACHA_SERIES = [
+    {
+      id: 'gen1',
+      label: '第 1 彈',
+      name: '🌿 森林動物派對',
+      theme: 'theme-green',
+      items: [
+        { emoji: '🦁', name: '小獅子', rarity: 'rare' },
+        { emoji: '🦊', name: '小狐狸', rarity: 'rare' },
+        { emoji: '🐸', name: '小青蛙', rarity: 'common' },
+        { emoji: '🐧', name: '小企鵝', rarity: 'common' },
+        { emoji: '🦋', name: '小蝴蝶', rarity: 'rare' },
+        { emoji: '🐨', name: '無尾熊', rarity: 'common' },
+        { emoji: '🐷', name: '小豬仔', rarity: 'common' },
+        { emoji: '🐥', name: '小黃雞', rarity: 'common' },
+        { emoji: '🦉', name: '貓頭鷹', rarity: 'common' },
+        { emoji: '🐝', name: '小蜜蜂', rarity: 'rare' },
+        { emoji: '🦩', name: '粉紅鶴', rarity: 'legend' },
+        { emoji: '🦚', name: '孔雀王', rarity: 'legend' }
+      ]
+    },
+    {
+      id: 'gen2',
+      label: '第 2 彈',
+      name: '🦄 恐龍與奇幻冒險',
+      theme: 'theme-purple',
+      items: [
+        { emoji: '🦄', name: '彩虹獨角獸', rarity: 'legend' },
+        { emoji: '🦖', name: '霸王龍', rarity: 'legend' },
+        { emoji: '🦕', name: '長頸腕龍', rarity: 'rare' },
+        { emoji: '🐙', name: '小章魚', rarity: 'common' },
+        { emoji: '🐳', name: '小鯨魚', rarity: 'common' },
+        { emoji: '🐬', name: '快樂海豚', rarity: 'common' },
+        { emoji: '🧜‍♀️', name: '美人魚', rarity: 'rare' },
+        { emoji: '🤖', name: '機器人', rarity: 'rare' },
+        { emoji: '👽', name: '外星寶寶', rarity: 'rare' },
+        { emoji: '🧞', name: '魔法精靈', rarity: 'legend' }
+      ]
+    }
+  ];
+
+  const TITLES = [
+    { minStars: 0, icon: '🐣', name: '見習小寶寶' },
+    { minStars: 5, icon: '🌟', name: '好奇小萌新' },
+    { minStars: 15, icon: '🎒', name: '快樂小達人' },
+    { minStars: 30, icon: '🚀', name: '聰明探險家' },
+    { minStars: 50, icon: '🏅', name: '超級小學霸' },
+    { minStars: 80, icon: '👑', name: '全能小博士' }
   ];
 
   const STICKERS = [
@@ -64,14 +120,29 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.profiles)) {
+          const basicSet = new Set(AVATARS.map((a) => a.emoji));
           const cleanProfiles = parsed.profiles
             .filter((p) => p && typeof p.id === 'string')
-            .map((p) => ({
-              id: p.id,
-              name: String(p.name || '小朋友').slice(0, 12),
-              avatar: String(p.avatar || '🐰'),
-              stars: Math.max(0, parseInt(p.stars, 10) || 0)
-            }));
+            .map((p) => {
+              const avail = Math.max(0, parseInt(p.stars, 10) || 0);
+              const spent = Math.max(0, parseInt(p.spentStars, 10) || 0);
+              const total = Math.max(avail + spent, parseInt(p.totalStars, 10) || avail);
+              const avatar = String(p.avatar || '🐰');
+              const unlocked = Array.isArray(p.gachaUnlocked) ? Array.from(new Set(p.gachaUnlocked.map(String))) : [];
+              // Backward-compat: preserve any previously-equipped avatar that moved into the gacha pool
+              if (!basicSet.has(avatar) && !unlocked.includes(avatar)) {
+                unlocked.push(avatar);
+              }
+              return {
+                id: p.id,
+                name: String(p.name || '小朋友').slice(0, 12),
+                avatar,
+                stars: avail,
+                totalStars: total,
+                spentStars: spent,
+                gachaUnlocked: unlocked
+              };
+            });
           const activeId = cleanProfiles.some((p) => p.id === parsed.activeId)
             ? parsed.activeId
             : (cleanProfiles[0] ? cleanProfiles[0].id : null);
@@ -122,7 +193,10 @@
       id: createProfileId(),
       name: finalName,
       avatar,
-      stars: initialStars
+      stars: initialStars,
+      totalStars: initialStars,
+      spentStars: 0,
+      gachaUnlocked: []
     };
     profileStore.profiles.push(profile);
     profileStore.activeId = profile.id;
@@ -650,6 +724,12 @@
     const active = getActiveProfile();
     if (active) {
       active.stars = 0;
+      active.totalStars = 0;
+      active.spentStars = 0;
+      active.gachaUnlocked = [];
+      if (!AVATARS.some((a) => a.emoji === active.avatar)) {
+        active.avatar = AVATARS[0].emoji;
+      }
       saveProfileStore();
     } else {
       legacyStars = 0;
@@ -773,12 +853,94 @@
     if (homeGreetingName) homeGreetingName.textContent = active ? active.name : '小朋友';
   }
 
+  function getStarStats(profile = null) {
+    const p = profile || getActiveProfile();
+    const available = p ? p.stars : state.stars;
+    const spent = p ? (p.spentStars || 0) : 0;
+    const total = p ? Math.max(available + spent, p.totalStars || 0) : available;
+    let title = TITLES[0];
+    TITLES.forEach((t) => {
+      if (total >= t.minStars) title = t;
+    });
+    return { available, total, spent, title };
+  }
+
+  function getUnlockedAvatarSet(profile = null) {
+    const p = profile || getActiveProfile();
+    const { total } = getStarStats(p);
+    const set = new Set(AVATARS.map((a) => a.emoji));
+    MILESTONE_AVATARS.forEach((m) => {
+      if (total >= m.stars) set.add(m.emoji);
+    });
+    if (p && Array.isArray(p.gachaUnlocked)) {
+      p.gachaUnlocked.forEach((e) => set.add(e));
+    }
+    return set;
+  }
+
+  function getUnlockedAvatarList(profile = null) {
+    const set = getUnlockedAvatarSet(profile);
+    const list = [];
+    const seen = new Set();
+    const pushIf = (emoji, defaultName, source) => {
+      if (set.has(emoji) && !seen.has(emoji)) {
+        seen.add(emoji);
+        list.push({ emoji, defaultName, source });
+      }
+    };
+    AVATARS.forEach((a) => pushIf(a.emoji, a.defaultName, '基本'));
+    MILESTONE_AVATARS.forEach((m) => pushIf(m.emoji, m.name, '累積限定'));
+    GACHA_SERIES.forEach((s) => {
+      s.items.forEach((it) => pushIf(it.emoji, it.name, s.label));
+    });
+    return list;
+  }
+
+  function equipAvatar(emoji) {
+    let active = getActiveProfile();
+    if (!active) {
+      active = addProfile({ avatar: AVATARS[0].emoji, name: AVATARS[0].defaultName });
+    }
+    if (!getUnlockedAvatarSet(active).has(emoji)) return false;
+    active.avatar = emoji;
+    saveProfileStore();
+    updateStarUI();
+    return true;
+  }
+
+  function pullGacha(seriesId) {
+    let active = getActiveProfile();
+    if (!active) {
+      active = addProfile({ avatar: AVATARS[0].emoji, name: AVATARS[0].defaultName });
+    }
+    const series = GACHA_SERIES.find((s) => s.id === seriesId);
+    if (!series) return { ok: false, reason: 'invalid' };
+    const unlockedSet = new Set(active.gachaUnlocked || []);
+    const remaining = series.items.filter((it) => !unlockedSet.has(it.emoji));
+    if (remaining.length === 0) {
+      return { ok: false, reason: 'complete', series };
+    }
+    if (active.stars < GACHA_COST) {
+      return { ok: false, reason: 'not_enough', need: GACHA_COST - active.stars, series };
+    }
+    const picked = pickRandom(remaining);
+    active.stars -= GACHA_COST;
+    active.spentStars = (active.spentStars || 0) + GACHA_COST;
+    active.totalStars = Math.max(active.totalStars || 0, active.stars + active.spentStars);
+    if (!Array.isArray(active.gachaUnlocked)) active.gachaUnlocked = [];
+    active.gachaUnlocked.push(picked.emoji);
+    saveProfileStore();
+    updateStarUI();
+    return { ok: true, item: picked, series, remainingCount: remaining.length - 1 };
+  }
+
   function addStar(amount = 1) {
     let active = getActiveProfile();
     if (!active) {
       active = addProfile({ avatar: AVATARS[0].emoji, name: AVATARS[0].defaultName });
     }
     active.stars += amount;
+    active.totalStars = (active.totalStars || 0) + amount;
     saveProfileStore();
     updateStarUI();
   }
@@ -815,30 +977,262 @@
     modal.classList.add('hidden');
   }
 
-  function openStickerBook() {
-    const modal = document.getElementById('sticker-modal');
-    const grid = document.getElementById('sticker-grid');
-    const active = getActiveProfile();
-    const titleEl = document.getElementById('sticker-title');
-    if (titleEl) {
-      titleEl.textContent = active ? `${active.avatar} ${active.name}的貼紙本` : '🌟 我的小小博士貼紙本';
-    }
-    document.getElementById('sticker-star-total').textContent = state.stars;
-    grid.innerHTML = '';
+  let rewardActiveTab = 'stickers';
+  let rewardGachaSeriesId = GACHA_SERIES[0].id;
+  let lastPulledEmoji = '';
+  let rewardBound = false;
 
-    STICKERS.forEach((sticker) => {
-      const unlocked = state.stars >= sticker.stars;
-      const slot = document.createElement('div');
-      slot.className = `sticker-slot ${unlocked ? '' : 'locked'}`;
-      slot.innerHTML = `
-        <div class="sticker-icon">${sticker.icon}</div>
-        <div class="sticker-name">${sticker.name}</div>
-        <div class="sticker-req">${unlocked ? '已獲得 ✨' : `需要 ${sticker.stars} 顆 ⭐`}</div>
-      `;
-      grid.appendChild(slot);
+  const RARITY_LABELS = {
+    common: { text: '可愛', cls: 'rar-common' },
+    rare: { text: '閃亮', cls: 'rar-rare' },
+    legend: { text: '傳說', cls: 'rar-legend' }
+  };
+
+  function bindRewardModalOnce() {
+    if (rewardBound) return;
+    rewardBound = true;
+
+    document.querySelectorAll('#reward-tabs .reward-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        rewardActiveTab = tab.dataset.rtab;
+        sfx.pop(700);
+        renderRewardCenter();
+      });
     });
 
-    modal.classList.remove('hidden');
+    const pullBtn = document.getElementById('btn-pull-gacha');
+    const equipBtn = document.getElementById('btn-equip-pulled');
+    if (pullBtn) {
+      pullBtn.addEventListener('click', () => {
+        const cap = document.getElementById('gacha-capsule');
+        const resText = document.getElementById('gacha-result-text');
+        const res = pullGacha(rewardGachaSeriesId);
+
+        if (!res.ok) {
+          sfx.nudge();
+          if (res.reason === 'complete') {
+            resText.textContent = `🎉 ${res.series.label}的角色已經全部收集完成囉！可以換下一彈抽抽看！`;
+          } else if (res.reason === 'not_enough') {
+            resText.textContent = `可用星星還差 ${res.need} 顆喔！再去玩小遊戲賺星星吧～`;
+          }
+          return;
+        }
+
+        lastPulledEmoji = res.item.emoji;
+        cap.classList.remove('pop-reveal');
+        cap.classList.add('shaking');
+        cap.textContent = '🥚';
+        pullBtn.disabled = true;
+        if (equipBtn) equipBtn.classList.add('hidden');
+        resText.textContent = '扭蛋滾動中... 🥁';
+        sfx.pop(580);
+        setTimeout(() => sfx.pop(740), 180);
+
+        setTimeout(() => {
+          cap.classList.remove('shaking');
+          cap.classList.add('pop-reveal');
+          cap.textContent = res.item.emoji;
+          pullBtn.disabled = false;
+          const rInfo = RARITY_LABELS[res.item.rarity] || RARITY_LABELS.common;
+          resText.innerHTML = `🎉 恭喜抽中【${rInfo.text}】<strong>${res.item.name}</strong>！`;
+          if (equipBtn) equipBtn.classList.remove('hidden');
+          sfx.success();
+          launchConfetti();
+          speak(`恭喜你抽到${res.item.name}！`, 'zh-TW');
+          renderRewardCenter(true);
+        }, 560);
+      });
+    }
+
+    if (equipBtn) {
+      equipBtn.addEventListener('click', () => {
+        if (lastPulledEmoji && equipAvatar(lastPulledEmoji)) {
+          sfx.pop(860);
+          equipBtn.classList.add('hidden');
+          renderRewardCenter(true);
+        }
+      });
+    }
+  }
+
+  function renderRewardCenter(keepGachaResult = false) {
+    const active = getActiveProfile();
+    const stats = getStarStats(active);
+    const unlockedSet = getUnlockedAvatarSet(active);
+    const currentAvatar = active ? active.avatar : AVATARS[0].emoji;
+
+    const titleEl = document.getElementById('sticker-title');
+    if (titleEl) {
+      titleEl.textContent = active ? `${active.avatar} ${active.name}的獎勵中心` : '🌟 獎勵與扭蛋中心';
+    }
+    const elTotal = document.getElementById('stat-total-stars');
+    const elAvail = document.getElementById('stat-avail-stars');
+    const elSpent = document.getElementById('stat-spent-stars');
+    const elBanner = document.getElementById('reward-title-banner');
+    if (elTotal) elTotal.textContent = stats.total;
+    if (elAvail) elAvail.textContent = stats.available;
+    if (elSpent) elSpent.textContent = stats.spent;
+    if (elBanner) elBanner.textContent = `${stats.title.icon} 目前稱號：${stats.title.name}（累積 ${stats.total} ⭐）`;
+
+    // Tabs visibility
+    document.querySelectorAll('#reward-tabs .reward-tab').forEach((t) => {
+      t.classList.toggle('active', t.dataset.rtab === rewardActiveTab);
+    });
+    ['stickers', 'gacha', 'avatars'].forEach((id) => {
+      const pane = document.getElementById(`reward-pane-${id}`);
+      if (pane) pane.classList.toggle('hidden', id !== rewardActiveTab);
+    });
+
+    // Tab 1: Stickers (based on cumulative totalStars!)
+    const grid = document.getElementById('sticker-grid');
+    if (grid) {
+      grid.innerHTML = '';
+      STICKERS.forEach((sticker) => {
+        const unlocked = stats.total >= sticker.stars;
+        const slot = document.createElement('div');
+        slot.className = `sticker-slot ${unlocked ? '' : 'locked'}`;
+        slot.innerHTML = `
+          <div class="sticker-icon">${sticker.icon}</div>
+          <div class="sticker-name">${sticker.name}</div>
+          <div class="sticker-req">${unlocked ? '已達成 ✨' : `累積 ${sticker.stars} ⭐`}</div>
+        `;
+        grid.appendChild(slot);
+      });
+    }
+
+    // Tab 2: Multi-Series Gacha
+    const seriesTabs = document.getElementById('gacha-series-tabs');
+    const series = GACHA_SERIES.find((s) => s.id === rewardGachaSeriesId) || GACHA_SERIES[0];
+    if (seriesTabs) {
+      seriesTabs.innerHTML = '';
+      GACHA_SERIES.forEach((s) => {
+        const ownedCnt = s.items.filter((it) => unlockedSet.has(it.emoji)).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `mode-tab ${s.id === series.id ? 'active' : ''}`;
+        btn.textContent = `${s.label} ${s.name} (${ownedCnt}/${s.items.length})`;
+        btn.addEventListener('click', () => {
+          rewardGachaSeriesId = s.id;
+          lastPulledEmoji = '';
+          sfx.pop(700);
+          renderRewardCenter(false);
+        });
+        seriesTabs.appendChild(btn);
+      });
+    }
+
+    const ownedInSeries = series.items.filter((it) => unlockedSet.has(it.emoji)).length;
+    const isComplete = ownedInSeries >= series.items.length;
+    const pullBtn = document.getElementById('btn-pull-gacha');
+    const equipBtn = document.getElementById('btn-equip-pulled');
+    if (!keepGachaResult) {
+      const cap = document.getElementById('gacha-capsule');
+      const resText = document.getElementById('gacha-result-text');
+      if (cap) { cap.textContent = isComplete ? '🏆' : '🥚'; cap.classList.remove('pop-reveal', 'shaking'); }
+      if (resText) {
+        resText.textContent = isComplete
+          ? `🎉 ${series.label}全部 ${series.items.length} 隻已收集完成！`
+          : `花費 ${GACHA_COST} ⭐ 轉一次，保證抽到未擁有的新角色！`;
+      }
+      if (equipBtn) equipBtn.classList.add('hidden');
+    }
+    if (pullBtn) {
+      pullBtn.textContent = isComplete ? '✅ 本彈已全收集' : `🎰 花 ${GACHA_COST} ⭐ 轉扭蛋！`;
+      pullBtn.disabled = isComplete;
+    }
+
+    const poolTitle = document.getElementById('gacha-pool-title');
+    const poolProg = document.getElementById('gacha-pool-progress');
+    const poolGrid = document.getElementById('gacha-pool-grid');
+    if (poolTitle) poolTitle.textContent = `${series.label} 可抽角色圖鑑`;
+    if (poolProg) poolProg.textContent = `已收集 ${ownedInSeries} / ${series.items.length}`;
+    if (poolGrid) {
+      poolGrid.innerHTML = '';
+      series.items.forEach((it) => {
+        const owned = unlockedSet.has(it.emoji);
+        const equipped = currentAvatar === it.emoji;
+        const rInfo = RARITY_LABELS[it.rarity] || RARITY_LABELS.common;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `avatar-catalog-card ${owned ? 'owned' : 'locked'} ${equipped ? 'equipped' : ''}`;
+        card.innerHTML = `
+          <span class="rar-tag ${rInfo.cls}">${rInfo.text}</span>
+          <span class="cat-av-emoji">${it.emoji}</span>
+          <span class="cat-av-name">${it.name}</span>
+          <span class="cat-av-status">${equipped ? '使用中 ✓' : owned ? '點我換上' : '扭蛋獲得'}</span>
+        `;
+        card.addEventListener('click', () => {
+          if (!owned) { sfx.nudge(); return; }
+          if (equipAvatar(it.emoji)) {
+            sfx.pop(820);
+            renderRewardCenter(keepGachaResult);
+          }
+        });
+        poolGrid.appendChild(card);
+      });
+    }
+
+    // Tab 3: Full Avatar Catalog (separated by Basic / Milestone / each Gacha Series)
+    const sectionsEl = document.getElementById('avatar-catalog-sections');
+    if (sectionsEl) {
+      sectionsEl.innerHTML = '';
+
+      const addSection = (heading, items) => {
+        const sec = document.createElement('div');
+        sec.className = 'catalog-section';
+        sec.innerHTML = `<div class="catalog-section-title">${heading}</div>`;
+        const g = document.createElement('div');
+        g.className = 'avatar-catalog-grid';
+        items.forEach((it) => {
+          const owned = unlockedSet.has(it.emoji);
+          const equipped = currentAvatar === it.emoji;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `avatar-catalog-card ${owned ? 'owned' : 'locked'} ${equipped ? 'equipped' : ''}`;
+          card.innerHTML = `
+            ${it.badge ? `<span class="rar-tag ${it.badgeCls || 'rar-common'}">${it.badge}</span>` : ''}
+            <span class="cat-av-emoji">${it.emoji}</span>
+            <span class="cat-av-name">${it.name}</span>
+            <span class="cat-av-status">${equipped ? '使用中 ✓' : owned ? '點我換上' : it.lockText}</span>
+          `;
+          card.addEventListener('click', () => {
+            if (!owned) { sfx.nudge(); return; }
+            if (equipAvatar(it.emoji)) {
+              sfx.pop(820);
+              renderRewardCenter(keepGachaResult);
+            }
+          });
+          g.appendChild(card);
+        });
+        sec.appendChild(g);
+        sectionsEl.appendChild(sec);
+      };
+
+      addSection('🎈 基本動物頭像（5）', AVATARS.map((a) => ({
+        emoji: a.emoji, name: a.defaultName, lockText: ''
+      })));
+
+      const msOwned = MILESTONE_AVATARS.filter((m) => unlockedSet.has(m.emoji)).length;
+      addSection(`🏆 累積星星限定稀有頭像（${msOwned}/${MILESTONE_AVATARS.length}）`, MILESTONE_AVATARS.map((m) => ({
+        emoji: m.emoji, name: m.name, badge: '限定', badgeCls: 'rar-legend', lockText: `累積 ${m.stars} ⭐`
+      })));
+
+      GACHA_SERIES.forEach((s) => {
+        const cnt = s.items.filter((it) => unlockedSet.has(it.emoji)).length;
+        addSection(`🎰 扭蛋 ${s.label}・${s.name}（${cnt}/${s.items.length}）`, s.items.map((it) => {
+          const rInfo = RARITY_LABELS[it.rarity] || RARITY_LABELS.common;
+          return { emoji: it.emoji, name: it.name, badge: rInfo.text, badgeCls: rInfo.cls, lockText: `${s.label}扭蛋` };
+        }));
+      });
+    }
+  }
+
+  function openStickerBook(initialTab = null) {
+    bindRewardModalOnce();
+    if (initialTab) rewardActiveTab = initialTab;
+    renderRewardCenter(false);
+    const modal = document.getElementById('sticker-modal');
+    if (modal) modal.classList.remove('hidden');
   }
 
   // --- Utilities ---
@@ -867,6 +1261,11 @@
 
   window.KidsApp = {
     AVATARS,
+    MILESTONE_AVATARS,
+    GACHA_COST,
+    GACHA_SERIES,
+    TITLES,
+    STICKERS,
     state,
     sfx,
     speak,
@@ -883,6 +1282,11 @@
     getProfiles,
     getActiveProfile,
     getLegacyStars,
+    getStarStats,
+    getUnlockedAvatarSet,
+    getUnlockedAvatarList,
+    equipAvatar,
+    pullGacha,
     addProfile,
     selectProfile,
     updateProfile,

@@ -135,15 +135,58 @@
     </div>
   </div>
 
-  <!-- Shared Sticker Book & Data Management Modal -->
+  <!-- Shared Reward Center (Achievements + Gacha + Avatar Catalog) Modal -->
   <div class="modal-overlay hidden" id="sticker-modal" role="dialog" aria-modal="true" aria-labelledby="sticker-title">
-    <div class="modal-card sticker-card">
+    <div class="modal-card sticker-card reward-modal-card">
       <div class="modal-header">
-        <h2 id="sticker-title">🌟 我的小小博士貼紙本</h2>
+        <h2 id="sticker-title">🌟 獎勵與扭蛋中心</h2>
         <button id="btn-close-stickers" class="close-btn" type="button" aria-label="關閉">✕</button>
       </div>
-      <p class="sticker-desc">玩任何小遊戲都能收集星星，每 3 顆解鎖一張新貼紙！目前已有 <strong id="sticker-star-total">0</strong> 顆星星。</p>
-      <div class="sticker-grid" id="sticker-grid"></div>
+
+      <div class="reward-stats-bar" id="reward-stats-bar">
+        <div class="reward-stat-pill"><span>🏆 累積總星</span><strong id="stat-total-stars">0</strong></div>
+        <div class="reward-stat-pill avail"><span>⭐ 可用星星</span><strong id="stat-avail-stars">0</strong></div>
+        <div class="reward-stat-pill spent"><span>🎰 已花費</span><strong id="stat-spent-stars">0</strong></div>
+      </div>
+
+      <div class="reward-title-banner" id="reward-title-banner">🐣 目前稱號：見習小寶寶</div>
+
+      <div class="reward-tabs" id="reward-tabs" role="tablist">
+        <button class="reward-tab active" type="button" data-rtab="stickers">🏅 成就貼紙</button>
+        <button class="reward-tab" type="button" data-rtab="gacha">🎰 頭像扭蛋</button>
+        <button class="reward-tab" type="button" data-rtab="avatars">👑 頭像圖鑑</button>
+      </div>
+
+      <!-- Tab 1: Achievements & Stickers -->
+      <div class="reward-pane" id="reward-pane-stickers">
+        <p class="sticker-desc">依「🏆 累積總星數」解鎖成就，花星星轉扭蛋不會影響已獲得的成就喔！</p>
+        <div class="sticker-grid" id="sticker-grid"></div>
+      </div>
+
+      <!-- Tab 2: Multi-Series Gacha Machine -->
+      <div class="reward-pane hidden" id="reward-pane-gacha">
+        <div class="gacha-series-tabs" id="gacha-series-tabs"></div>
+        <div class="gacha-machine-box" id="gacha-machine-box">
+          <div class="gacha-capsule" id="gacha-capsule">🥚</div>
+          <div class="gacha-result-text" id="gacha-result-text">每轉一次花費 10 顆可用星星，必中未擁有新角色！</div>
+          <div class="gacha-actions">
+            <button id="btn-pull-gacha" class="action-btn btn-primary" type="button">🎰 花 10 ⭐ 轉扭蛋！</button>
+            <button id="btn-equip-pulled" class="action-btn btn-secondary hidden" type="button">✨ 立刻換上頭像</button>
+          </div>
+        </div>
+        <div class="gacha-pool-head">
+          <strong id="gacha-pool-title">可抽角色圖鑑</strong>
+          <span id="gacha-pool-progress">0 / 12</span>
+        </div>
+        <div class="avatar-catalog-grid" id="gacha-pool-grid"></div>
+      </div>
+
+      <!-- Tab 3: Full Avatar Catalog (Basic / Milestone / Series 1 / Series 2...) -->
+      <div class="reward-pane hidden" id="reward-pane-avatars">
+        <p class="sticker-desc">點選任何「已解鎖」的頭像就能立刻換上喔！</p>
+        <div id="avatar-catalog-sections" class="avatar-catalog-sections"></div>
+      </div>
+
       <div class="modal-footer-actions">
         <button id="btn-reload-latest" class="mini-pill" type="button">🔄 重載最新版</button>
         <button id="btn-clear-current" class="mini-pill" type="button">🧹 重置目前星星</button>
