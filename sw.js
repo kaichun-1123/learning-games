@@ -15,6 +15,10 @@ const CORE_ASSETS = [
   './games/trace-strokes.js',
   './games/moe-zhuyin-strokes.js',
   './games/clock-trace-abc.js',
+  './games/math-extra.js',
+  './games/lang-extra.js',
+  './games/logic-extra.js',
+  './games/creative-life.js',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png'

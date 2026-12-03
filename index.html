@@ -66,70 +66,54 @@
       </div>
     </header>
 
-    <!-- Home Menu View -->
+    <!-- Home Menu View (Two-Layer Category Hub) -->
     <section id="home-menu" class="home-menu" aria-label="遊戲首頁選單">
       <div class="home-welcome">
         <div class="home-welcome-left">
           <span class="home-greeting-avatar" id="home-greeting-avatar">🌈</span>
           <div>
             <div class="home-greeting-title">嗨，<strong id="home-greeting-name">小朋友</strong>！</div>
-            <div class="home-greeting-sub">點一張卡片，開始今天的學習冒險吧！</div>
+            <div class="home-greeting-sub" id="home-greeting-sub">選一個主題館，開始今天的學習冒險吧！</div>
           </div>
         </div>
         <button id="btn-home-switch-profile" class="mini-pill" type="button">🔄 換頭像</button>
       </div>
 
-      <div class="home-grid" id="home-grid">
-        <button class="home-game-card theme-orange" type="button" data-game="shop">
-          <span class="home-card-emoji">🛒</span>
-          <span class="home-card-title">買東西算術</span>
-          <span class="home-card-sub">價錢・加減・找零</span>
+      <!-- Layer 1: 4 Big Theme Hall Cards -->
+      <div class="category-grid" id="category-grid">
+        <button class="category-card theme-orange" type="button" data-category="math">
+          <span class="cat-badge">6 款遊戲</span>
+          <span class="cat-emoji">🧮</span>
+          <span class="cat-title">數學與空間館</span>
+          <span class="cat-sub">買東西・數水果・時鐘・比大小・湊 10・迷宮</span>
         </button>
-        <button class="home-game-card theme-green" type="button" data-game="fruitcount">
-          <span class="home-card-emoji">🍓</span>
-          <span class="home-card-title">水果數數看</span>
-          <span class="home-card-sub">點數 1–20・找水果</span>
+        <button class="category-card theme-blue" type="button" data-category="lang">
+          <span class="cat-badge">6 款遊戲</span>
+          <span class="cat-emoji">🗣️</span>
+          <span class="cat-title">語文與英文館</span>
+          <span class="cat-sub">注音練習・拼音・描寫・象形字・ABC・拼字</span>
         </button>
-        <button class="home-game-card theme-amber" type="button" data-game="zhuyin">
-          <span class="home-card-emoji">🗣️</span>
-          <span class="home-card-title">注音練習</span>
-          <span class="home-card-sub">37 符號真人發音</span>
+        <button class="category-card theme-purple" type="button" data-category="logic">
+          <span class="cat-badge">5 款遊戲</span>
+          <span class="cat-emoji">🧠</span>
+          <span class="cat-title">邏輯與專注館</span>
+          <span class="cat-sub">連連看・規律・翻牌・找不同・形狀拼圖</span>
         </button>
-        <button class="home-game-card theme-blue" type="button" data-game="pinyin">
-          <span class="home-card-emoji">🧩</span>
-          <span class="home-card-title">注音拼音</span>
-          <span class="home-card-sub">聲母・韻母・聲調</span>
+        <button class="category-card theme-green" type="button" data-category="creative">
+          <span class="cat-badge">3 款遊戲</span>
+          <span class="cat-emoji">🎨</span>
+          <span class="cat-title">音樂色彩生活館</span>
+          <span class="cat-sub">彩虹鋼琴・顏色魔法鍋・垃圾分類</span>
         </button>
-        <button class="home-game-card theme-teal" type="button" data-game="match">
-          <span class="home-card-emoji">🔗</span>
-          <span class="home-card-title">趣味連連看</span>
-          <span class="home-card-sub">動物・注音・算式</span>
-        </button>
-        <button class="home-game-card theme-coral" type="button" data-game="clock">
-          <span class="home-card-emoji">⏰</span>
-          <span class="home-card-title">認識時鐘</span>
-          <span class="home-card-sub">看時間・撥指針</span>
-        </button>
-        <button class="home-game-card theme-purple" type="button" data-game="pattern">
-          <span class="home-card-emoji">🔮</span>
-          <span class="home-card-title">規律排排看</span>
-          <span class="home-card-sub">圖案邏輯推理</span>
-        </button>
-        <button class="home-game-card theme-pink" type="button" data-game="memory">
-          <span class="home-card-emoji">🃏</span>
-          <span class="home-card-title">記憶翻牌</span>
-          <span class="home-card-sub">專注力配對訓練</span>
-        </button>
-        <button class="home-game-card theme-sky" type="button" data-game="trace">
-          <span class="home-card-emoji">✏️</span>
-          <span class="home-card-title">手指描寫</span>
-          <span class="home-card-sub">ㄅㄆㄇ・123・筆順</span>
-        </button>
-        <button class="home-game-card theme-indigo" type="button" data-game="abc">
-          <span class="home-card-emoji">🔤</span>
-          <span class="home-card-title">ABC 樂園</span>
-          <span class="home-card-sub">英文點讀・大小寫</span>
-        </button>
+      </div>
+
+      <!-- Layer 2: Games inside selected Theme Hall -->
+      <div id="category-view" class="category-view hidden">
+        <div class="category-view-bar">
+          <button id="btn-back-categories" class="back-home-btn" type="button">⬅️ 回主題館</button>
+          <div class="category-view-title" id="category-view-title"></div>
+        </div>
+        <div class="home-grid" id="home-grid"></div>
       </div>
     </section>
 
@@ -245,6 +229,10 @@
   <script src="games/trace-strokes.js?v=__BUILD_VER__"></script>
   <script src="games/moe-zhuyin-strokes.js?v=__BUILD_VER__"></script>
   <script src="games/clock-trace-abc.js?v=__BUILD_VER__"></script>
+  <script src="games/math-extra.js?v=__BUILD_VER__"></script>
+  <script src="games/lang-extra.js?v=__BUILD_VER__"></script>
+  <script src="games/logic-extra.js?v=__BUILD_VER__"></script>
+  <script src="games/creative-life.js?v=__BUILD_VER__"></script>
   <script src="app.js?v=__BUILD_VER__"></script>
 </body>
 </html>

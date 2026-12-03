@@ -3,20 +3,62 @@
 
   const App = window.KidsApp;
   let currentGameId = null;
+  let currentCategoryId = null;
   let currentCleanup = null;
 
-  const GAME_META = {
-    shop: { emoji: '🛒', title: '買東西算術' },
-    fruitcount: { emoji: '🍓', title: '水果數數看' },
-    zhuyin: { emoji: '🗣️', title: '注音練習' },
-    pinyin: { emoji: '🧩', title: '注音拼音' },
-    match: { emoji: '🔗', title: '趣味連連看' },
-    clock: { emoji: '⏰', title: '認識時鐘' },
-    pattern: { emoji: '🔮', title: '規律排排看' },
-    memory: { emoji: '🃏', title: '記憶翻牌' },
-    trace: { emoji: '✏️', title: '手指描寫' },
-    abc: { emoji: '🔤', title: 'ABC 樂園' }
+  const CATEGORIES = {
+    math: {
+      emoji: '🧮',
+      title: '數學與空間館',
+      games: [
+        { id: 'shop', emoji: '🛒', title: '買東西算術', sub: '價錢・加減・找零', theme: 'theme-orange' },
+        { id: 'fruitcount', emoji: '🍓', title: '水果數數看', sub: '點數 1–20・找水果', theme: 'theme-green' },
+        { id: 'clock', emoji: '⏰', title: '認識時鐘', sub: '看時間・撥指針', theme: 'theme-coral' },
+        { id: 'compare', emoji: '⚖️', title: '比大小天平', sub: '多與少・> < =', theme: 'theme-amber' },
+        { id: 'make10', emoji: '🔢', title: '10 的好朋友', sub: '數字合成分解', theme: 'theme-blue' },
+        { id: 'maze', emoji: '🧭', title: '小動物走迷宮', sub: '上下左右空間感', theme: 'theme-teal' }
+      ]
+    },
+    lang: {
+      emoji: '🗣️',
+      title: '語文與英文館',
+      games: [
+        { id: 'zhuyin', emoji: '🗣️', title: '注音練習', sub: '37 符號真人發音', theme: 'theme-amber' },
+        { id: 'pinyin', emoji: '🧩', title: '注音拼音', sub: '二拼・三拼・聲調', theme: 'theme-blue' },
+        { id: 'trace', emoji: '✏️', title: '手指描寫', sub: 'ㄅㄆㄇ・123・筆順', theme: 'theme-sky' },
+        { id: 'hanzi', emoji: '🏔️', title: '象形字小探險', sub: '看圖認國字與注音', theme: 'theme-orange' },
+        { id: 'abc', emoji: '🔤', title: 'ABC 樂園', sub: '英文點讀・大小寫', theme: 'theme-indigo' },
+        { id: 'spell', emoji: '🐝', title: '英文單字拼拼樂', sub: '拼出簡單英文單字', theme: 'theme-green' }
+      ]
+    },
+    logic: {
+      emoji: '🧠',
+      title: '邏輯與專注館',
+      games: [
+        { id: 'match', emoji: '🔗', title: '趣味連連看', sub: '動物・注音・算式', theme: 'theme-teal' },
+        { id: 'pattern', emoji: '🔮', title: '規律排排看', sub: '圖案邏輯推理', theme: 'theme-purple' },
+        { id: 'memory', emoji: '🃏', title: '記憶翻牌', sub: '專注力配對訓練', theme: 'theme-pink' },
+        { id: 'finddiff', emoji: '👀', title: '火眼金睛找不同', sub: '找出隱藏不一樣', theme: 'theme-coral' },
+        { id: 'shapes', emoji: '🔷', title: '形狀配對拼圖', sub: '幾何圖形與剪影', theme: 'theme-sky' }
+      ]
+    },
+    creative: {
+      emoji: '🎨',
+      title: '音樂色彩生活館',
+      games: [
+        { id: 'piano', emoji: '🎹', title: '彩虹小小鋼琴', sub: '自由彈・跟著彈兒歌', theme: 'theme-pink' },
+        { id: 'colormix', emoji: '🧪', title: '顏色魔法鍋', sub: '三原色混色實驗', theme: 'theme-purple' },
+        { id: 'recycle', emoji: '♻️', title: '垃圾分類小幫手', sub: '環保回收生活常識', theme: 'theme-green' }
+      ]
+    }
   };
+
+  const GAME_META = {};
+  Object.entries(CATEGORIES).forEach(([catId, cat]) => {
+    cat.games.forEach((g) => {
+      GAME_META[g.id] = { emoji: g.emoji, title: g.title, category: catId };
+    });
+  });
 
   const el = {
     topBrand: document.getElementById('top-brand'),
@@ -24,7 +66,13 @@
     btnBackHome: document.getElementById('btn-back-home'),
     currentGameTitle: document.getElementById('current-game-title'),
     homeMenu: document.getElementById('home-menu'),
-    homeCards: document.querySelectorAll('.home-game-card'),
+    homeGreetingSub: document.getElementById('home-greeting-sub'),
+    categoryGrid: document.getElementById('category-grid'),
+    categoryCards: document.querySelectorAll('.category-card'),
+    categoryView: document.getElementById('category-view'),
+    categoryViewTitle: document.getElementById('category-view-title'),
+    btnBackCategories: document.getElementById('btn-back-categories'),
+    homeGrid: document.getElementById('home-grid'),
     btnHomeSwitchProfile: document.getElementById('btn-home-switch-profile'),
     btnSound: document.getElementById('btn-sound'),
     btnVoice: document.getElementById('btn-voice'),
@@ -78,15 +126,66 @@
   function showHome(fromHash = false) {
     cleanupCurrentGame();
     currentGameId = null;
+    currentCategoryId = null;
     el.stage.innerHTML = '';
     el.stage.classList.add('hidden');
     el.homeMenu.classList.remove('hidden');
+    el.categoryGrid.classList.remove('hidden');
+    el.categoryView.classList.add('hidden');
+    if (el.homeGreetingSub) el.homeGreetingSub.textContent = '選一個主題館，開始今天的學習冒險吧！';
     el.topBrand.classList.remove('hidden');
     el.topGameBar.classList.add('hidden');
 
     if (!fromHash) {
       try {
         history.replaceState(null, '', location.pathname + location.search);
+      } catch {
+        // ignore
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function showCategory(catId, fromHash = false) {
+    const cat = CATEGORIES[catId];
+    if (!cat) {
+      showHome(fromHash);
+      return;
+    }
+    cleanupCurrentGame();
+    currentGameId = null;
+    currentCategoryId = catId;
+    el.stage.innerHTML = '';
+    el.stage.classList.add('hidden');
+    el.homeMenu.classList.remove('hidden');
+    el.categoryGrid.classList.add('hidden');
+    el.categoryView.classList.remove('hidden');
+    el.categoryViewTitle.textContent = `${cat.emoji} ${cat.title}`;
+    if (el.homeGreetingSub) el.homeGreetingSub.textContent = `目前在「${cat.title}」，挑一款遊戲來玩吧！`;
+    el.topBrand.classList.remove('hidden');
+    el.topGameBar.classList.add('hidden');
+
+    el.homeGrid.innerHTML = '';
+    cat.games.forEach((g) => {
+      const btn = document.createElement('button');
+      btn.className = `home-game-card ${g.theme}`;
+      btn.type = 'button';
+      btn.dataset.game = g.id;
+      btn.innerHTML = `
+        <span class="home-card-emoji">${g.emoji}</span>
+        <span class="home-card-title">${g.title}</span>
+        <span class="home-card-sub">${g.sub}</span>
+      `;
+      btn.addEventListener('click', () => {
+        App.sfx.pop(720);
+        switchGame(g.id);
+      });
+      el.homeGrid.appendChild(btn);
+    });
+
+    if (!fromHash) {
+      try {
+        history.replaceState(null, '', `#cat-${catId}`);
       } catch {
         // ignore
       }
@@ -104,7 +203,8 @@
     cleanupCurrentGame();
     currentGameId = gameId;
 
-    const meta = GAME_META[gameId] || { emoji: '🎮', title: gameId };
+    const meta = GAME_META[gameId] || { emoji: '🎮', title: gameId, category: null };
+    if (meta.category) currentCategoryId = meta.category;
     el.currentGameTitle.textContent = `${meta.emoji} ${meta.title}`;
     el.homeMenu.classList.add('hidden');
     el.topBrand.classList.add('hidden');
@@ -333,16 +433,25 @@
   }
 
   function bindGlobalEvents() {
-    el.homeCards.forEach((card) => {
+    el.categoryCards.forEach((card) => {
       card.addEventListener('click', () => {
-        App.sfx.pop(720);
-        switchGame(card.dataset.game);
+        App.sfx.pop(740);
+        showCategory(card.dataset.category);
       });
+    });
+
+    el.btnBackCategories.addEventListener('click', () => {
+      App.sfx.pop(620);
+      showHome();
     });
 
     el.btnBackHome.addEventListener('click', () => {
       App.sfx.pop(620);
-      showHome();
+      if (currentCategoryId && CATEGORIES[currentCategoryId]) {
+        showCategory(currentCategoryId);
+      } else {
+        showHome();
+      }
     });
 
     el.btnSound.addEventListener('click', () => {
@@ -497,7 +606,9 @@
 
     window.addEventListener('hashchange', () => {
       const hashId = location.hash.replace('#', '');
-      if (App.games[hashId]) {
+      if (hashId.startsWith('cat-')) {
+        showCategory(hashId.slice(4), true);
+      } else if (App.games[hashId]) {
         switchGame(hashId, true);
       } else {
         showHome(true);
@@ -515,7 +626,9 @@
   bindGlobalEvents();
 
   const initialHash = location.hash.replace('#', '');
-  if (App.games[initialHash]) {
+  if (initialHash.startsWith('cat-')) {
+    showCategory(initialHash.slice(4), true);
+  } else if (App.games[initialHash]) {
     switchGame(initialHash, true);
   } else {
     showHome(true);

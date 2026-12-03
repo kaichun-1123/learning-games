@@ -2076,3 +2076,413 @@ body {
   .profile-grid { grid-template-columns: repeat(2, 1fr); }
   .avatar-picker-grid { grid-template-columns: repeat(4, 1fr); }
 }
+
+
+/* ==================== TWO-LAYER CATEGORY HOME MENU ==================== */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.category-card {
+  position: relative;
+  border-radius: 24px;
+  border: 3px solid var(--border-soft);
+  padding: 22px 16px 20px;
+  background: #FFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgba(133, 94, 66, 0.14);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  font-family: inherit;
+}
+
+.category-card:hover { transform: translateY(-3px); }
+.category-card:active { transform: translateY(2px); }
+
+.cat-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(0, 0, 0, 0.08);
+}
+
+.cat-emoji { font-size: 3.1rem; line-height: 1.1; }
+.cat-title { font-size: 1.25rem; font-weight: 900; color: var(--text-main); }
+.cat-sub { font-size: 0.84rem; font-weight: 600; color: var(--text-muted); line-height: 1.4; }
+
+.category-view { display: flex; flex-direction: column; gap: 12px; }
+.category-view.hidden, .category-grid.hidden { display: none; }
+
+.category-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #FFF;
+  border: 2.5px solid var(--border-soft);
+  border-radius: 18px;
+  padding: 10px 14px;
+}
+
+.category-view-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--text-main);
+}
+
+/* ==================== COMPARE SCALE (比大小天平) ==================== */
+.scale-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 8px 6px;
+}
+
+.scale-beam {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.scale-beam.tilt-left { transform: rotate(-6deg); }
+.scale-beam.tilt-right { transform: rotate(6deg); }
+
+.scale-pan {
+  background: #FFF9EE;
+  border: 3px solid #FFD591;
+  border-radius: 20px;
+  padding: 14px 10px;
+  min-height: 112px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 2rem;
+}
+
+.scale-pan.num-pan {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 3.4rem;
+  font-weight: 800;
+  color: #D4380D;
+}
+
+.scale-center-box {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #FFF;
+  border: 3px dashed #FF8C42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #FF8C42;
+}
+
+.scale-base {
+  width: 110px;
+  height: 14px;
+  background: linear-gradient(90deg, #D4A373, #BC8A5F);
+  border-radius: 999px;
+}
+
+.compare-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+/* ==================== MAKE 10 (10的好朋友) ==================== */
+.ten-frame {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  max-width: 360px;
+  margin: 0 auto;
+  background: #F0F9FF;
+  border: 3px solid #91CAFF;
+  border-radius: 18px;
+  padding: 12px;
+}
+
+.ten-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: #FFF;
+  border: 2px dashed #BAE0FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.65rem;
+}
+
+.ten-cell.filled-a { background: #FFF0F6; border: 2px solid #FF85C0; }
+.ten-cell.filled-b { background: #F6FFED; border: 2px solid #73D13D; }
+.ten-cell.hidden-slot { opacity: 0.2; }
+
+.bond-equation {
+  text-align: center;
+  font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--text-main);
+}
+
+/* ==================== MAZE (小動物走迷宮) ==================== */
+.maze-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.maze-grid {
+  display: grid;
+  gap: 3px;
+  background: #C9A989;
+  padding: 6px;
+  border-radius: 18px;
+  border: 3px solid #A8825E;
+  touch-action: none;
+}
+
+.maze-cell {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #FFFDF8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+}
+
+.maze-cell.wall { background: #74B959; border: 1px solid #599E3F; }
+.maze-cell.goal { background: #FFF7E6; }
+.maze-cell.visited { background: #E6F7FF; }
+
+.maze-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 62px);
+  grid-template-rows: repeat(2, 56px);
+  gap: 8px;
+  justify-content: center;
+}
+
+.dpad-btn {
+  border-radius: 16px;
+  border: 2.5px solid #EBD5B3;
+  background: #FFF;
+  font-size: 1.6rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #DFC49C;
+}
+.dpad-btn:active { transform: translateY(2px); }
+
+/* ==================== HANZI & SPELL ==================== */
+.hanzi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px;
+}
+
+.hanzi-tile {
+  background: #FFFBF2;
+  border: 2.5px solid #F2D7B6;
+  border-radius: 14px;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #E6C39A;
+  font-family: inherit;
+}
+
+.hanzi-char { font-size: 1.75rem; font-weight: 900; color: var(--text-main); }
+.hanzi-zy { font-size: 0.72rem; color: #D46B08; font-weight: 700; }
+
+/* ==================== FIND DIFF (火眼金睛找不同) ==================== */
+.finddiff-grid {
+  display: grid;
+  gap: 8px;
+  max-width: 440px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.finddiff-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  border: 2.5px solid #F0E1CE;
+  background: #FFFDF9;
+  font-size: 2.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #E6D2B8;
+  transition: transform 0.12s ease;
+}
+
+.finddiff-cell:active { transform: scale(0.92); }
+.finddiff-cell.wrong { background: #FFF1F0; border-color: #FF7875; animation: shake 0.35s ease; }
+.finddiff-cell.correct { background: #F6FFED; border-color: #52C41A; transform: scale(1.08); }
+
+/* ==================== SHAPES (形狀配對) ==================== */
+.shape-display-box {
+  background: #F6F0FF;
+  border: 3px dashed #C3A6FF;
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ==================== PIANO (彩虹小小鋼琴) ==================== */
+.piano-song-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.piano-keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  padding: 10px 4px;
+}
+
+.piano-key {
+  height: 158px;
+  border: none;
+  border-radius: 0 0 16px 16px;
+  color: #FFF;
+  font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+  font-weight: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 12px;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22);
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.piano-key:active, .piano-key.pressed { transform: translateY(5px); filter: brightness(1.12); }
+.piano-key.guide-glow {
+  outline: 4px solid #FFD166;
+  animation: gentleBounce 0.9s ease-in-out infinite;
+  filter: brightness(1.18);
+}
+
+.piano-note-num { font-size: 1.25rem; }
+.piano-note-name { font-size: 0.78rem; opacity: 0.95; }
+
+/* ==================== COLOR MIX (顏色魔法鍋) ==================== */
+.pot-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.magic-pot {
+  width: 146px;
+  height: 120px;
+  border-radius: 24px 24px 58px 58px;
+  border: 5px solid #4A3B36;
+  background: #F4EFEA;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 1.25rem;
+  color: #3A2E2A;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+  transition: background-color 0.35s ease;
+}
+
+.paint-palette {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.paint-blob {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 4px solid #FFF;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+  color: #FFF;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 1rem;
+  cursor: pointer;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.paint-blob.white-blob { color: #3A2E2A; text-shadow: none; border-color: #D9D9D9; }
+
+/* ==================== RECYCLE (垃圾分類) ==================== */
+.recycle-bins {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.recycle-bin-btn {
+  border-radius: 20px;
+  border: 3px solid transparent;
+  padding: 14px 10px;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 1.05rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: #FFF;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.16);
+}
+.recycle-bin-btn:active { transform: translateY(3px); }
+.bin-recycle { background: #1890FF; border-color: #096DD9; }
+.bin-compost { background: #52C41A; border-color: #389E0D; }
+.bin-trash { background: #7A6B63; border-color: #594D47; }
+.bin-battery { background: #FA8C16; border-color: #D46B08; }
+
+@media (max-width: 600px) {
+  .category-grid { grid-template-columns: 1fr; }
+  .maze-cell { width: 36px; height: 36px; font-size: 1.25rem; }
+  .piano-key { height: 132px; }
+  .piano-note-name { font-size: 0.68rem; }
+}
