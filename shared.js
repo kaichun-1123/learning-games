@@ -851,6 +851,18 @@
 
     const homeGreetingName = document.getElementById('home-greeting-name');
     if (homeGreetingName) homeGreetingName.textContent = active ? active.name : '小朋友';
+
+    const pulls = Math.floor(state.stars / GACHA_COST);
+    const homeGachaBtn = document.getElementById('btn-home-gacha');
+    const homeGachaBadge = document.getElementById('home-gacha-badge');
+    const topGachaBtn = document.getElementById('btn-gacha-top');
+    if (homeGachaBtn) homeGachaBtn.classList.toggle('can-pull', pulls > 0);
+    if (topGachaBtn) topGachaBtn.classList.toggle('can-pull', pulls > 0);
+    if (homeGachaBadge) {
+      homeGachaBadge.textContent = pulls > 0
+        ? `✨ 可抽 ${pulls} 次！`
+        : `再差 ${GACHA_COST - state.stars} ⭐`;
+    }
   }
 
   function getStarStats(profile = null) {

@@ -78,6 +78,8 @@
     btnVoice: document.getElementById('btn-voice'),
     btnVoiceSettings: document.getElementById('btn-voice-settings'),
     btnProfile: document.getElementById('btn-profile'),
+    btnGachaTop: document.getElementById('btn-gacha-top'),
+    btnHomeGacha: document.getElementById('btn-home-gacha'),
     btnStickers: document.getElementById('btn-stickers'),
     btnCloseStickers: document.getElementById('btn-close-stickers'),
     btnClearCurrent: document.getElementById('btn-clear-current'),
@@ -131,6 +133,7 @@
     el.stage.classList.add('hidden');
     el.homeMenu.classList.remove('hidden');
     el.categoryGrid.classList.remove('hidden');
+    if (el.btnHomeGacha) el.btnHomeGacha.classList.remove('hidden');
     el.categoryView.classList.add('hidden');
     if (el.homeGreetingSub) el.homeGreetingSub.textContent = '選一個主題館，開始今天的學習冒險吧！';
     el.topBrand.classList.remove('hidden');
@@ -159,6 +162,7 @@
     el.stage.classList.add('hidden');
     el.homeMenu.classList.remove('hidden');
     el.categoryGrid.classList.add('hidden');
+    if (el.btnHomeGacha) el.btnHomeGacha.classList.add('hidden');
     el.categoryView.classList.remove('hidden');
     el.categoryViewTitle.textContent = `${cat.emoji} ${cat.title}`;
     if (el.homeGreetingSub) el.homeGreetingSub.textContent = `目前在「${cat.title}」，挑一款遊戲來玩吧！`;
@@ -565,10 +569,17 @@
       });
     });
 
-    // Sticker modal & clear/reload
+    // Sticker modal & Gacha direct buttons
+    const openGachaDirect = () => {
+      App.sfx.pop(820);
+      App.openStickerBook('gacha');
+    };
+    if (el.btnGachaTop) el.btnGachaTop.addEventListener('click', openGachaDirect);
+    if (el.btnHomeGacha) el.btnHomeGacha.addEventListener('click', openGachaDirect);
+
     el.btnStickers.addEventListener('click', () => {
       App.sfx.pop(800);
-      App.openStickerBook();
+      App.openStickerBook('stickers');
     });
 
     el.btnCloseStickers.addEventListener('click', () => {

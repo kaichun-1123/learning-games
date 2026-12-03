@@ -59,7 +59,11 @@
           <span id="active-avatar-emoji">👤</span>
           <span id="active-profile-name" class="btn-label">選頭像</span>
         </button>
-        <button id="btn-stickers" class="star-badge" type="button" title="查看我的貼紙本與紀錄設定" aria-label="查看我的貼紙本">
+        <button id="btn-gacha-top" class="icon-btn gacha-top-btn" type="button" title="頭像扭蛋機" aria-label="開啟頭像扭蛋機">
+          <span class="btn-emoji">🎰</span>
+          <span class="btn-label">扭蛋</span>
+        </button>
+        <button id="btn-stickers" class="star-badge" type="button" title="查看獎勵中心與成就貼紙" aria-label="查看獎勵中心">
           <span>⭐</span>
           <span id="star-count">0</span>
         </button>
@@ -78,6 +82,18 @@
         </div>
         <button id="btn-home-switch-profile" class="mini-pill" type="button">🔄 換頭像</button>
       </div>
+
+      <!-- Prominent Standalone Gacha Banner on Home -->
+      <button id="btn-home-gacha" class="home-gacha-banner" type="button">
+        <div class="home-gacha-left">
+          <span class="home-gacha-icon">🎰</span>
+          <div>
+            <div class="home-gacha-title">頭像扭蛋機</div>
+            <div class="home-gacha-sub">第 1 彈・第 2 彈｜10 ⭐ 必中未擁有新頭像</div>
+          </div>
+        </div>
+        <span class="home-gacha-badge" id="home-gacha-badge">再差 10 ⭐</span>
+      </button>
 
       <!-- Layer 1: 4 Big Theme Hall Cards -->
       <div class="category-grid" id="category-grid">

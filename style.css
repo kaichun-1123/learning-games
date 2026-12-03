@@ -2698,3 +2698,91 @@ body {
 @media (max-width: 520px) {
   .avatar-catalog-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+
+/* ==================== STANDALONE GACHA BUTTONS ==================== */
+.gacha-top-btn {
+  background: #FFF0F6;
+  border-color: #FFADD2;
+  color: #C41D7F;
+}
+
+.gacha-top-btn.can-pull {
+  background: linear-gradient(135deg, #FFD6E7, #FFE58F);
+  border-color: #FA8C16;
+  color: #AD2102;
+  box-shadow: 0 2px 8px rgba(250, 140, 22, 0.3);
+}
+
+.home-gacha-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  border: 3px solid #FF9C6E;
+  background: linear-gradient(135deg, #FFF0F6 0%, #FFF7E6 55%, #FFFBE6 100%);
+  box-shadow: 0 6px 0 rgba(255, 130, 82, 0.28);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.home-gacha-banner.hidden { display: none; }
+.home-gacha-banner:hover { transform: translateY(-2px); }
+.home-gacha-banner:active { transform: translateY(2px); }
+
+.home-gacha-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-gacha-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.home-gacha-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #C41D7F;
+}
+
+.home-gacha-sub {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.home-gacha-badge {
+  flex: 0 0 auto;
+  background: #FFF;
+  border: 2px solid #FFD591;
+  color: #D46B08;
+  font-size: 0.88rem;
+  font-weight: 900;
+  padding: 6px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.home-gacha-banner.can-pull .home-gacha-badge {
+  background: linear-gradient(90deg, #FF6B6B, #FF8C42);
+  border-color: #D4380D;
+  color: #FFF;
+  box-shadow: 0 3px 10px rgba(255, 107, 107, 0.35);
+  animation: gentleBounce 1.5s ease-in-out infinite;
+}
+
+@media (max-width: 520px) {
+  .home-gacha-banner { padding: 12px 14px; }
+  .home-gacha-icon { font-size: 2.1rem; }
+  .home-gacha-title { font-size: 1.08rem; }
+  .home-gacha-sub { font-size: 0.76rem; }
+  .home-gacha-badge { font-size: 0.8rem; padding: 5px 10px; }
+}
