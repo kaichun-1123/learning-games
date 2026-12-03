@@ -544,6 +544,10 @@
         return TRACE_SETS[setKey][charIndex];
       }
 
+      function getMoeZhuyin(ch) {
+        return (App.MOE_ZHUYIN_STROKES && App.MOE_ZHUYIN_STROKES[ch]) || null;
+      }
+
       function getRawStrokes(ch) {
         return (App.TRACE_STROKES && App.TRACE_STROKES[ch]) || [];
       }
@@ -579,6 +583,9 @@
 
       // Measure the real rendered font glyph and fit + snap stroke centerlines cleanly inside it
       function getStrokes(ch) {
+        const moe = getMoeZhuyin(ch);
+        if (moe) return moe.map((s) => s.t);
+
         if (fittedStrokeCache[ch]) return fittedStrokeCache[ch];
         const raw = getRawStrokes(ch);
         if (!raw.length) return [];
@@ -827,33 +834,46 @@
       function evaluateDrawing(ch) {
         const size = 320;
         const tolWidth = strictness === 'easy' ? 46 : 30;
+        const moe = getMoeZhuyin(ch);
 
-        // 1. Core target glyph (real font)
+        // 1. Core target glyph (official MOE outline for Zhuyin, real font for 123/ABC)
         const coreCanvas = document.createElement('canvas');
         coreCanvas.width = size;
         coreCanvas.height = size;
         const coreCtx = coreCanvas.getContext('2d');
-        coreCtx.font = GLYPH_FONT;
-        coreCtx.textAlign = 'center';
-        coreCtx.textBaseline = 'middle';
         coreCtx.fillStyle = '#000';
-        coreCtx.fillText(ch, 160, 168);
+        if (moe && typeof Path2D !== 'undefined') {
+          moe.forEach((s) => coreCtx.fill(new Path2D(s.d)));
+        } else {
+          coreCtx.font = GLYPH_FONT;
+          coreCtx.textAlign = 'center';
+          coreCtx.textBaseline = 'middle';
+          coreCtx.fillText(ch, 160, 168);
+        }
 
-        // 2. Allowed tolerance zone around real font glyph
+        // 2. Allowed tolerance zone around target glyph
         const maskCanvas = document.createElement('canvas');
         maskCanvas.width = size;
         maskCanvas.height = size;
         const maskCtx = maskCanvas.getContext('2d');
-        maskCtx.font = GLYPH_FONT;
-        maskCtx.textAlign = 'center';
-        maskCtx.textBaseline = 'middle';
         maskCtx.lineJoin = 'round';
         maskCtx.lineCap = 'round';
         maskCtx.lineWidth = tolWidth;
         maskCtx.strokeStyle = '#000';
         maskCtx.fillStyle = '#000';
-        maskCtx.strokeText(ch, 160, 168);
-        maskCtx.fillText(ch, 160, 168);
+        if (moe && typeof Path2D !== 'undefined') {
+          moe.forEach((s) => {
+            const p = new Path2D(s.d);
+            maskCtx.stroke(p);
+            maskCtx.fill(p);
+          });
+        } else {
+          maskCtx.font = GLYPH_FONT;
+          maskCtx.textAlign = 'center';
+          maskCtx.textBaseline = 'middle';
+          maskCtx.strokeText(ch, 160, 168);
+          maskCtx.fillText(ch, 160, 168);
+        }
 
         // 3. Compare user strokes vs core & tolerance mask
         const userData = userCtx.getImageData(0, 0, size, size).data;
@@ -921,17 +941,32 @@
         guideCtx.stroke();
         guideCtx.restore();
 
-        // Authentic real-font dashed guide glyph (canonical typography, zero distortion)
+        // Authentic dashed guide glyph:
+        // - For all 37 Zhuyin symbols: official MOE Kai-style vector outlines (100% aligned with stroke tracks)
+        // - For 123 / ABC: real-font dashed glyph
+        const moe = getMoeZhuyin(ch);
         guideCtx.save();
-        guideCtx.font = GLYPH_FONT;
-        guideCtx.textAlign = 'center';
-        guideCtx.textBaseline = 'middle';
-        guideCtx.fillStyle = 'rgba(210, 190, 165, 0.34)';
-        guideCtx.fillText(ch, 160, 168);
-        guideCtx.setLineDash([7, 7]);
-        guideCtx.strokeStyle = '#D0A982';
-        guideCtx.lineWidth = 3;
-        guideCtx.strokeText(ch, 160, 168);
+        if (moe && typeof Path2D !== 'undefined') {
+          const paths = moe.map((s) => new Path2D(s.d));
+          // Fill all strokes first so overlapping joins look seamless
+          guideCtx.fillStyle = 'rgba(210, 190, 165, 0.36)';
+          paths.forEach((p) => guideCtx.fill(p));
+          guideCtx.setLineDash([6, 5]);
+          guideCtx.strokeStyle = '#C99B6B';
+          guideCtx.lineWidth = 2.4;
+          guideCtx.lineJoin = 'round';
+          paths.forEach((p) => guideCtx.stroke(p));
+        } else {
+          guideCtx.font = GLYPH_FONT;
+          guideCtx.textAlign = 'center';
+          guideCtx.textBaseline = 'middle';
+          guideCtx.fillStyle = 'rgba(210, 190, 165, 0.34)';
+          guideCtx.fillText(ch, 160, 168);
+          guideCtx.setLineDash([7, 7]);
+          guideCtx.strokeStyle = '#D0A982';
+          guideCtx.lineWidth = 3;
+          guideCtx.strokeText(ch, 160, 168);
+        }
         guideCtx.restore();
 
         // Auto-fitted stroke-order numbers, dashed guide paths, and direction arrows inside the real glyph

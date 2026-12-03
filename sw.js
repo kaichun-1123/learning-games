@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   './games/zhuyin.js',
   './games/match-pattern-memory.js',
   './games/trace-strokes.js',
+  './games/moe-zhuyin-strokes.js',
   './games/clock-trace-abc.js',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
