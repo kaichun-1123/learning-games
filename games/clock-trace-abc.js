@@ -76,7 +76,8 @@
   }
 
   App.registerGame('clock', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let mode = 'read'; // 'read' | 'set'
       let stepMin = 60;  // 60 (1小時) | 30 (半小時) | 5 (5分鐘)
 
@@ -367,7 +368,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 

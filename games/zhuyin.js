@@ -335,7 +335,8 @@
   const FINAL_POOL_3 = ['ㄚ', 'ㄛ', 'ㄝ', 'ㄞ', 'ㄟ', 'ㄠ', 'ㄡ', 'ㄢ', 'ㄤ', 'ㄥ'];
 
   App.registerGame('pinyin', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       if (typeof App.preloadZhuyinAll === 'function') App.preloadZhuyinAll();
 
       let comboMode = 'two'; // 'two' (2拼) | 'three' (3拼) | 'mix' (混合)
@@ -590,7 +591,7 @@
         });
       });
 
-      renderRound(false);
+      renderRound(autoSpeak);
     }
   });
 })();

@@ -12,7 +12,8 @@
   ];
 
   App.registerGame('finddiff', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let gridSize = 3; // 3 (9 cells) | 4 (16 cells) | 5 (25 cells)
 
       container.innerHTML = `
@@ -89,7 +90,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 
@@ -113,7 +114,8 @@
   }
 
   App.registerGame('shapes', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let mode = 'silhouette'; // 'silhouette' | 'name'
 
       container.innerHTML = `
@@ -199,7 +201,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 })();

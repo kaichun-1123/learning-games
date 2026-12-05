@@ -173,7 +173,8 @@
   ];
 
   App.registerGame('spell', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let current = null;
       let chosenIndices = [];
       let bankLetters = [];
@@ -294,7 +295,7 @@
         if (shouldSpeak) App.speak(current.word, 'en-US');
       }
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 })();

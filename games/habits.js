@@ -116,7 +116,8 @@
   }
 
   App.registerGame('brush', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let level = 'easy';
       let paste = PASTES[0];
       let friend = App.pickRandom(BRUSH_FRIENDS);
@@ -588,7 +589,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
       return () => {
         if (rinseTimer) clearTimeout(rinseTimer);
       };
@@ -702,7 +703,8 @@
   ];
 
   App.registerGame('tidyup', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let mode = 'bag'; // 'bag' | 'room'
       let level = 'easy'; // 'easy' | 'medium' | 'hard'
       let lastScenarioId = null;
@@ -949,7 +951,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 
@@ -979,7 +981,8 @@
   ];
 
   App.registerGame('recycle', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let level = 'medium'; // easy(2 bins) | medium(3 bins) | hard(4 bins)
       let lastItemName = null;
 
@@ -1065,7 +1068,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 })();

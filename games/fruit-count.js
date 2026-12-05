@@ -17,7 +17,8 @@
   ];
 
   App.registerGame('fruitcount', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let mode = 'single'; // 'single' | 'mix'
       let maxNum = 10;     // 5 | 10 | 20
       let countedCount = 0;
@@ -200,7 +201,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 })();

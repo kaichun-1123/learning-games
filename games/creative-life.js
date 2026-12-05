@@ -393,7 +393,8 @@
   }
 
   App.registerGame('colormix', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let mode = 'quest'; // 'quest' | 'free'
       let level = 'easy'; // 'easy' | 'medium' | 'hard'
       let target = null;
@@ -874,7 +875,7 @@
       });
 
       target = pickQuestTarget();
-      renderUI(false);
+      renderUI(autoSpeak);
 
       return () => {
         if (stirTimer) clearTimeout(stirTimer);

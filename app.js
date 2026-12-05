@@ -232,7 +232,7 @@
     }
 
     el.stage.innerHTML = '';
-    const cleanup = App.games[gameId].mount(el.stage);
+    const cleanup = App.games[gameId].mount(el.stage, { autoSpeak: !fromHash });
     if (typeof cleanup === 'function') {
       currentCleanup = cleanup;
     }

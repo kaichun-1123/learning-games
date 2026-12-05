@@ -68,7 +68,8 @@
   const LINE_COLORS = ['#FF6B6B', '#4ECDC4', '#FF8C42', '#9254DE'];
 
   App.registerGame('match', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let themeKey = 'animals';
       let pairs = [];
       let leftOrder = [];
@@ -235,7 +236,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
       return () => window.removeEventListener('resize', onResize);
     }
   });
@@ -244,7 +245,8 @@
   const PATTERN_EMOJIS = ['🍎', '🍌', '🍓', '🍇', '🍉', '⭐', '🌸', '🚗', '🐶', '🐱', '🎈', '🍩'];
 
   App.registerGame('pattern', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let level = 'easy'; // 'easy' (ABAB) | 'hard' (ABC / AABB)
 
       container.innerHTML = `
@@ -352,7 +354,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 

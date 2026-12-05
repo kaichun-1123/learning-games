@@ -7,7 +7,8 @@
   const COMPARE_FRUITS = ['🍎', '🍓', '🍌', '🍊', '🍇', '🍉', '🍑', '🍒'];
 
   App.registerGame('compare', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let mode = 'fruits'; // 'fruits' | 'numbers'
       let maxNum = 10;
 
@@ -144,13 +145,14 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 
   // ==================== 12. 10 的好朋友 (make10) ====================
   App.registerGame('make10', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let mode = 'ten'; // 'ten' | 'split'
 
       container.innerHTML = `
@@ -259,7 +261,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 
@@ -284,7 +286,8 @@
   }
 
   App.registerGame('maze', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       let size = 5;
       let maze = [];
       let pr = 0, pc = 0;
@@ -426,7 +429,7 @@
         });
       });
 
-      startRound(false);
+      startRound(autoSpeak);
       return () => window.removeEventListener('keydown', onKeyDown);
     }
   });

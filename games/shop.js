@@ -30,7 +30,8 @@
   }
 
   App.registerGame('shop', {
-    mount(container) {
+    mount(container, opts = {}) {
+      const autoSpeak = Boolean(opts && opts.autoSpeak);
       const local = {
         mode: 'single',
         maxAmount: 10,
@@ -360,7 +361,7 @@
         els.hintPanel.classList.toggle('hidden', !local.hintVisible);
       });
 
-      startRound(false);
+      startRound(autoSpeak);
     }
   });
 })();
