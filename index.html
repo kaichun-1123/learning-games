@@ -43,30 +43,34 @@
       </div>
 
       <div class="header-controls">
-        <button id="btn-sound" class="icon-btn active" type="button" title="開關音效" aria-label="開關音效">
-          <span class="btn-emoji">🔊</span>
-          <span class="btn-label">音效</span>
-        </button>
-        <button id="btn-voice" class="icon-btn active" type="button" title="開關語音朗讀" aria-label="開關語音朗讀">
-          <span class="btn-emoji">🗣️</span>
-          <span class="btn-label">朗讀</span>
-        </button>
-        <button id="btn-voice-settings" class="icon-btn" type="button" title="語音與音量設定" aria-label="語音與音量設定">
-          <span class="btn-emoji">🎙️</span>
-          <span class="btn-label">人聲</span>
-        </button>
-        <button id="btn-profile" class="profile-pill" type="button" title="切換或新增小朋友頭像" aria-label="切換小朋友頭像">
-          <span id="active-avatar-emoji">👤</span>
-          <span id="active-profile-name" class="btn-label">選頭像</span>
-        </button>
-        <button id="btn-gacha-top" class="icon-btn gacha-top-btn" type="button" title="頭像扭蛋機" aria-label="開啟頭像扭蛋機">
-          <span class="btn-emoji">🎰</span>
-          <span class="btn-label">扭蛋</span>
-        </button>
-        <button id="btn-stickers" class="star-badge" type="button" title="查看獎勵中心與成就貼紙" aria-label="查看獎勵中心">
-          <span>⭐</span>
-          <span id="star-count">0</span>
-        </button>
+        <div class="header-tools">
+          <button id="btn-sound" class="icon-btn active" type="button" title="開關音效" aria-label="開關音效">
+            <span class="btn-emoji">🔊</span>
+            <span class="btn-label">音效</span>
+          </button>
+          <button id="btn-voice" class="icon-btn active" type="button" title="開關語音朗讀" aria-label="開關語音朗讀">
+            <span class="btn-emoji">🗣️</span>
+            <span class="btn-label">朗讀</span>
+          </button>
+          <button id="btn-voice-settings" class="icon-btn" type="button" title="語音與音量設定" aria-label="語音與音量設定">
+            <span class="btn-emoji">🎙️</span>
+            <span class="btn-label">人聲</span>
+          </button>
+          <button id="btn-gacha-top" class="icon-btn gacha-top-btn" type="button" title="頭像扭蛋機" aria-label="開啟頭像扭蛋機">
+            <span class="btn-emoji">🎰</span>
+            <span class="btn-label">扭蛋</span>
+          </button>
+        </div>
+        <div class="header-status">
+          <button id="btn-profile" class="profile-pill" type="button" title="切換或新增小朋友頭像" aria-label="切換小朋友頭像">
+            <span id="active-avatar-emoji">👤</span>
+            <span id="active-profile-name" class="btn-label">選頭像</span>
+          </button>
+          <button id="btn-stickers" class="star-badge" type="button" title="查看獎勵中心與成就貼紙" aria-label="查看獎勵中心">
+            <span>⭐</span>
+            <span id="star-count">0</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -95,7 +99,7 @@
         <span class="home-gacha-badge" id="home-gacha-badge">再差 10 ⭐</span>
       </button>
 
-      <!-- Layer 1: 4 Big Theme Hall Cards -->
+      <!-- Layer 1: 5 Big Theme Hall Cards -->
       <div class="category-grid" id="category-grid">
         <button class="category-card theme-orange" type="button" data-category="math">
           <span class="cat-badge">6 款遊戲</span>
@@ -115,11 +119,17 @@
           <span class="cat-title">邏輯與專注館</span>
           <span class="cat-sub">連連看・規律・翻牌・找不同・形狀拼圖</span>
         </button>
-        <button class="category-card theme-green" type="button" data-category="creative">
-          <span class="cat-badge">3 款遊戲</span>
+        <button class="category-card theme-pink" type="button" data-category="creative">
+          <span class="cat-badge">2 款遊戲</span>
           <span class="cat-emoji">🎨</span>
-          <span class="cat-title">音樂色彩生活館</span>
-          <span class="cat-sub">彩虹鋼琴・顏色魔法鍋・垃圾分類</span>
+          <span class="cat-title">音樂與色彩館</span>
+          <span class="cat-sub">彩虹小小鋼琴・顏色魔法鍋（混色圖鑑）</span>
+        </button>
+        <button class="category-card theme-teal cat-wide" type="button" data-category="habits">
+          <span class="cat-badge">3 款遊戲</span>
+          <span class="cat-emoji">🧼</span>
+          <span class="cat-title">生活好習慣館</span>
+          <span class="cat-sub">刷牙小超人・書包房間收一收・垃圾分類</span>
         </button>
       </div>
 
@@ -292,6 +302,7 @@
   <script src="games/lang-extra.js?v=__BUILD_VER__"></script>
   <script src="games/logic-extra.js?v=__BUILD_VER__"></script>
   <script src="games/creative-life.js?v=__BUILD_VER__"></script>
+  <script src="games/habits.js?v=__BUILD_VER__"></script>
   <script src="app.js?v=__BUILD_VER__"></script>
 </body>
 </html>

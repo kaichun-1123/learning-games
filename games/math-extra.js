@@ -36,11 +36,19 @@
         const answer = left > right ? '>' : left < right ? '<' : '=';
         const tiltCls = left > right ? 'tilt-left' : left < right ? 'tilt-right' : '';
 
-        const leftHtml = mode === 'fruits' ? fruit.repeat(left) : String(left);
-        const rightHtml = mode === 'fruits' ? fruit.repeat(right) : String(right);
+        const renderFruits = (count) => Array.from({ length: count }, () => `<span class="scale-fruit">${fruit}</span>`).join('');
+        const leftHtml = mode === 'fruits' ? renderFruits(left) : String(left);
+        const rightHtml = mode === 'fruits' ? renderFruits(right) : String(right);
         const prompt = mode === 'fruits'
           ? '數一數左邊和右邊哪邊比較多，還是一樣多？'
           : `比比看，${left} 和 ${right} 哪一個比較大，還是一樣大？`;
+
+        const ropeSvg = `
+          <svg class="scale-ropes" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="60" y1="2" x2="14" y2="27" stroke="#B87A2E" stroke-width="3" stroke-linecap="round"/>
+            <line x1="60" y1="2" x2="106" y2="27" stroke="#B87A2E" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        `;
 
         body.innerHTML = `
           <div class="customer-area">
@@ -54,12 +62,31 @@
           </div>
 
           <div class="scale-stage">
-            <div class="scale-beam ${tiltCls}" id="cmp-beam">
-              <div class="scale-pan ${mode === 'numbers' ? 'num-pan' : ''}">${leftHtml}</div>
+            <div class="scale-assembly">
               <div class="scale-center-box" id="cmp-box">?</div>
-              <div class="scale-pan ${mode === 'numbers' ? 'num-pan' : ''}">${rightHtml}</div>
+
+              <div class="scale-stand" aria-hidden="true">
+                <div class="scale-pillar"></div>
+                <div class="scale-pedestal"></div>
+              </div>
+
+              <div class="scale-beam-wrap ${tiltCls}" id="cmp-beam">
+                <div class="scale-crossbar"></div>
+                <div class="scale-pivot-pin"></div>
+
+                <div class="scale-hanger left">
+                  ${ropeSvg}
+                  <div class="scale-pan ${mode === 'numbers' ? 'num-pan' : ''}">${leftHtml}</div>
+                  <div class="scale-saucer"></div>
+                </div>
+
+                <div class="scale-hanger right">
+                  ${ropeSvg}
+                  <div class="scale-pan ${mode === 'numbers' ? 'num-pan' : ''}">${rightHtml}</div>
+                  <div class="scale-saucer"></div>
+                </div>
+              </div>
             </div>
-            <div class="scale-base"></div>
           </div>
 
           <div class="compare-btns" id="cmp-choices">

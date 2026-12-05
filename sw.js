@@ -19,6 +19,7 @@ const CORE_ASSETS = [
   './games/lang-extra.js',
   './games/logic-extra.js',
   './games/creative-life.js',
+  './games/habits.js',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png'

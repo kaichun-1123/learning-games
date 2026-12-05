@@ -44,11 +44,19 @@
     },
     creative: {
       emoji: '🎨',
-      title: '音樂色彩生活館',
+      title: '音樂與色彩館',
       games: [
         { id: 'piano', emoji: '🎹', title: '彩虹小小鋼琴', sub: '自由彈・跟著彈兒歌', theme: 'theme-pink' },
-        { id: 'colormix', emoji: '🧪', title: '顏色魔法鍋', sub: '三原色混色實驗', theme: 'theme-purple' },
-        { id: 'recycle', emoji: '♻️', title: '垃圾分類小幫手', sub: '環保回收生活常識', theme: 'theme-green' }
+        { id: 'colormix', emoji: '🧪', title: '顏色魔法鍋', sub: '攪拌混色・深淺變化・圖鑑', theme: 'theme-purple' }
+      ]
+    },
+    habits: {
+      emoji: '🧼',
+      title: '生活好習慣館',
+      games: [
+        { id: 'brush', emoji: '🦷', title: '刷牙小超人', sub: '擠牙膏・刷泡泡・消滅蛀牙怪', theme: 'theme-sky' },
+        { id: 'tidyup', emoji: '🎒', title: '書包房間收一收', sub: '出門收書包・玩具歸位', theme: 'theme-amber' },
+        { id: 'recycle', emoji: '♻️', title: '垃圾分類小幫手', sub: '環保回收・3 級難度', theme: 'theme-green' }
       ]
     }
   };
