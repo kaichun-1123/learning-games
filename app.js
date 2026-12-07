@@ -415,7 +415,8 @@
       return;
     }
 
-    const currentURI = App.state.selectedVoiceURI || voices[0].voiceURI;
+    const hasSelected = voices.some((v) => v.voiceURI === App.state.selectedVoiceURI);
+    const currentURI = hasSelected ? App.state.selectedVoiceURI : voices[0].voiceURI;
 
     voices.forEach((v) => {
       const isTw = App.isTaiwanVoice(v);

@@ -348,19 +348,32 @@
   }
 
   function isTaiwanVoice(v) {
-    return /zh[-_]tw|taiwan|臺灣|台灣|meijia|hsiaochen|hsiaoyu|yunjhe|yating|hanhan/i.test(`${v.lang} ${v.name}`);
+    const lang = (v.lang || '').replace(/_/g, '-');
+    const name = v.name || '';
+    return /^(zh|cmn)-(hant-)?tw\b/i.test(lang) ||
+      /taiwan|臺灣|台灣|meijia|美佳|hsiaochen|hsiaoyu|yunjhe|yating|hanhan|zhiwei/i.test(name);
+  }
+
+  function isChinaVoice(v) {
+    const lang = (v.lang || '').replace(/_/g, '-');
+    const name = v.name || '';
+    return /^(zh|cmn)-(cn|hans)\b/i.test(lang) || /[-_]cn\b|mainland|china|中国|中國|普通话|普通話/i.test(`${lang} ${name}`);
   }
 
   function getZhVoices() {
     if (!cachedVoices.length) refreshVoices();
-    const zh = cachedVoices.filter((v) => /^zh/i.test(v.lang) || /chinese|中文|國語|華語|meijia|hsiao/i.test(v.name));
-    return zh.sort((a, b) => {
-      const aTw = isTaiwanVoice(a) ? 0 : 1;
-      const bTw = isTaiwanVoice(b) ? 0 : 1;
-      if (aTw !== bTw) return aTw - bTw;
-      const aPref = /meijia|hsiaochen|google|yating/i.test(a.name) ? 0 : 1;
-      const bPref = /meijia|hsiaochen|google|yating/i.test(b.name) ? 0 : 1;
+    const tw = cachedVoices.filter((v) => isTaiwanVoice(v) && !isChinaVoice(v));
+    tw.sort((a, b) => {
+      const aPref = /meijia|美佳|siri|hsiaochen|google|yating/i.test(a.name) ? 0 : 1;
+      const bPref = /meijia|美佳|siri|hsiaochen|google|yating/i.test(b.name) ? 0 : 1;
       return aPref - bPref;
+    });
+    const seen = new Set();
+    return tw.filter((v) => {
+      const key = (v.name || '').trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
   }
 
@@ -368,11 +381,11 @@
     if (!cachedVoices.length) refreshVoices();
     const target = lang.toLowerCase();
     if (target.startsWith('zh')) {
+      const list = getZhVoices();
       if (state.selectedVoiceURI) {
-        const chosen = cachedVoices.find((v) => v.voiceURI === state.selectedVoiceURI);
+        const chosen = list.find((v) => v.voiceURI === state.selectedVoiceURI);
         if (chosen) return chosen;
       }
-      const list = getZhVoices();
       return list[0] || null;
     }
     const enVoices = cachedVoices.filter((v) => /en[-_]us/i.test(v.lang));
