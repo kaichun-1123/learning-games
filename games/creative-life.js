@@ -161,7 +161,7 @@
     { id: 'black', name: '黑色', short: '黑', hex: '#2D2D34', darkText: false }
   ];
   const PAINT_MAP = Object.fromEntries(PAINTS.map((p) => [p.id, p]));
-  const MAX_DROPS = 5;
+  const MAX_DROPS = 3;
 
   // Real-paint RYB trilinear interpolation (Gossett & Chen style) so Yellow+Blue -> bright Green!
   const RYB_CORNERS = {
@@ -242,24 +242,16 @@
   }
 
   const COLOR_CATALOG = [
-    // Level 1: Classic 2-drop mixes (Red/Yellow/Blue/White)
+    // Tier 1: Classic 2-color primary mixes (Red / Yellow / Blue)
     { id: 'orange', name: '橘色', emoji: '🍊', tier: 1, recipe: ['red', 'yellow'], hint: '紅色＋黃色' },
-    { id: 'green', name: '草綠色', emoji: '🐸', tier: 1, recipe: ['yellow', 'blue'], hint: '黃色＋藍色' },
-    { id: 'purple', name: '葡萄紫', emoji: '🍇', tier: 1, recipe: ['red', 'blue'], hint: '紅色＋藍色' },
-    { id: 'pink', name: '粉紅色', emoji: '🌸', tier: 1, recipe: ['red', 'white'], hint: '紅色＋白色' },
-    { id: 'skyblue', name: '天空藍', emoji: '☁️', tier: 1, recipe: ['blue', 'white'], hint: '藍色＋白色' },
-    { id: 'cream', name: '奶油黃', emoji: '🧈', tier: 1, recipe: ['yellow', 'white'], hint: '黃色＋白色' },
-    // Level 2: Shades, tints & 3-drop mixes (adds Black + multi-drop)
-    { id: 'brown', name: '巧克力棕', emoji: '🐻', tier: 2, recipe: ['red', 'yellow', 'blue'], hint: '紅＋黃＋藍三色混合' },
-    { id: 'mint', name: '薄荷綠', emoji: '🍦', tier: 2, recipe: ['yellow', 'blue', 'white'], hint: '調出綠色再加白色變淺' },
-    { id: 'lavender', name: '薰衣草紫', emoji: '🪻', tier: 2, recipe: ['red', 'blue', 'white'], hint: '調出紫色再加白色變粉嫩' },
-    { id: 'navy', name: '深夜藍', emoji: '🌌', tier: 2, recipe: ['blue', 'black'], hint: '藍色加黑色變深' },
-    { id: 'forest', name: '森林深綠', emoji: '🌲', tier: 2, recipe: ['yellow', 'blue', 'black'], hint: '調出綠色再加黑色變深' },
-    { id: 'tomato', name: '番茄紅橘', emoji: '🍅', tier: 2, recipe: ['red', 'red', 'yellow'], hint: '多一點紅色＋一點黃色' },
-    { id: 'teal', name: '海洋藍綠', emoji: '🐳', tier: 2, recipe: ['yellow', 'blue', 'blue'], hint: '多一點藍色＋一點黃色' },
-    { id: 'lime', name: '檸檬嫩綠', emoji: '🍐', tier: 2, recipe: ['yellow', 'yellow', 'blue'], hint: '多一點黃色＋一點藍色' },
-    { id: 'wine', name: '櫻桃深紅', emoji: '🍒', tier: 2, recipe: ['red', 'black'], hint: '紅色加黑色變深' },
-    { id: 'gray', name: '小象灰', emoji: '🐘', tier: 2, recipe: ['white', 'black'], hint: '白色＋黑色' }
+    { id: 'green', name: '綠色', emoji: '🐸', tier: 1, recipe: ['yellow', 'blue'], hint: '黃色＋藍色' },
+    { id: 'purple', name: '紫色', emoji: '🍇', tier: 1, recipe: ['red', 'blue'], hint: '紅色＋藍色' },
+    // Tier 2: Adds White & Black + 3-primary Brown
+    { id: 'pink', name: '粉紅色', emoji: '🌸', tier: 2, recipe: ['red', 'white'], hint: '紅色＋白色' },
+    { id: 'skyblue', name: '天空藍', emoji: '☁️', tier: 2, recipe: ['blue', 'white'], hint: '藍色＋白色' },
+    { id: 'cream', name: '奶油黃', emoji: '🧈', tier: 2, recipe: ['yellow', 'white'], hint: '黃色＋白色' },
+    { id: 'gray', name: '小象灰', emoji: '🐘', tier: 2, recipe: ['white', 'black'], hint: '白色＋黑色' },
+    { id: 'brown', name: '巧克力棕', emoji: '🐻', tier: 2, recipe: ['red', 'yellow', 'blue'], hint: '紅＋黃＋藍' }
   ].map((entry) => {
     const mixed = mixDrops(entry.recipe);
     return { ...entry, rgb: mixed.rgb, hex: mixed.hex, isLight: mixed.isLight };
@@ -396,30 +388,26 @@
     mount(container, opts = {}) {
       const autoSpeak = Boolean(opts && opts.autoSpeak);
       let mode = 'quest'; // 'quest' | 'free'
-      let level = 'easy'; // 'easy' | 'medium' | 'hard'
+      let level = 'easy'; // 'easy' | 'medium'
       let target = null;
       let lastTargetId = null;
       let drops = [];
-      let needsStir = false;
-      let prevMixed = null; // { hex, name, isLight } for Before -> After comparison
+      let prevMixed = null;
       let currentMixed = mixDrops([]);
       let isStirring = false;
       let stirTimer = null;
-      let stirProgress = 0;
-      let lastPointer = null;
       let solvedLock = false;
       let discovered = loadColorDex();
 
       container.innerHTML = `
         <div class="mode-bar">
           <div class="mode-tabs" id="cm-mode-tabs">
-            <button class="mode-tab active" data-mode="quest">✨ 魔法調色任務</button>
-            <button class="mode-tab" data-mode="free">📖 自由實驗與圖鑑</button>
+            <button class="mode-tab active" data-mode="quest">✨ 魔法調色</button>
+            <button class="mode-tab" data-mode="free">📖 自由調色</button>
           </div>
           <div class="level-toggle" id="cm-level-toggle">
             <button class="level-btn active" data-level="easy">⭐ 基礎</button>
             <button class="level-btn" data-level="medium">⭐⭐ 進階</button>
-            <button class="level-btn" data-level="hard">⭐⭐⭐ 大師</button>
           </div>
         </div>
         <section class="panel-card" id="cm-body"></section>
@@ -429,14 +417,20 @@
       const levelToggle = container.querySelector('#cm-level-toggle');
 
       function getAllowedPaints() {
-        if (mode === 'free' || level !== 'easy') return PAINTS;
-        return PAINTS.filter((p) => p.id !== 'black');
+        if (mode === 'quest' && level === 'easy') {
+          return PAINTS.filter((p) => p.id === 'red' || p.id === 'yellow' || p.id === 'blue');
+        }
+        return PAINTS;
+      }
+
+      function getMaxDrops() {
+        return (mode === 'quest' && level === 'easy') ? 2 : MAX_DROPS;
       }
 
       function pickQuestTarget() {
-        let pool = COLOR_CATALOG.filter((c) => c.tier === 1);
-        if (level === 'medium') pool = COLOR_CATALOG.filter((c) => c.tier === 2);
-        if (level === 'hard') pool = COLOR_CATALOG;
+        const pool = level === 'easy'
+          ? COLOR_CATALOG.filter((c) => c.tier === 1)
+          : COLOR_CATALOG.filter((c) => c.tier === 2);
         const filtered = pool.filter((c) => c.id !== lastTargetId);
         const picked = App.pickRandom(filtered.length ? filtered : pool);
         lastTargetId = picked.id;
@@ -449,27 +443,19 @@
           stirTimer = null;
         }
         isStirring = false;
-        stirProgress = 0;
         solvedLock = false;
         levelToggle.classList.toggle('hidden', mode === 'free');
 
         const allowed = getAllowedPaints();
+        const maxDrops = getMaxDrops();
         let prompt = '';
         if (mode === 'quest') {
-          if (level === 'easy') {
-            prompt = `請調出「${target.name} ${target.emoji}」！點選顏料滴進鍋裡，再攪拌看看變化喔！`;
-          } else if (level === 'medium') {
-            prompt = `進階挑戰！調出「${target.name} ${target.emoji}」（提示：${target.hint}）！`;
-          } else {
-            prompt = `魔法大師考驗！看看左邊的目標魔法瓶，自己調出一模一樣的「${target.name}」吧！`;
-          }
+          prompt = level === 'easy'
+            ? `調出「${target.name} ${target.emoji}」！點 2 種顏料混在一起吧！`
+            : `進階挑戰！調出「${target.name} ${target.emoji}」（提示：${target.hint}）！`;
         } else {
-          prompt = '滴進不同顏料並攪拌，觀察顏色怎麼慢慢變淺、變深或變身！收集 16 種魔法顏色吧！';
+          prompt = `點顏料滴進魔法鍋，看看會變出什麼顏色！收集 ${COLOR_CATALOG.length} 種顏色吧！`;
         }
-
-        const simVal = (mode === 'quest' && drops.length > 0 && !needsStir)
-          ? colorSimilarity(currentMixed.rgb, target.rgb)
-          : 0;
 
         body.innerHTML = `
           <div class="customer-area">
@@ -478,7 +464,7 @@
               <p id="cm-prompt">${prompt}</p>
               <div class="speech-actions">
                 <button id="cm-speak" class="mini-pill" type="button">🔈 再聽一次</button>
-                ${mode === 'quest' && level !== 'hard' ? `<span class="mini-pill cm-hint-tag">💧 建議 ${target.recipe.length} 滴</span>` : ''}
+                ${mode === 'quest' ? `<span class="mini-pill cm-hint-tag">💧 ${target.recipe.length} 個顏色</span>` : ''}
               </div>
             </div>
           </div>
@@ -494,16 +480,12 @@
                   </div>
                 </div>
                 <div class="cm-target-name">${target.name}</div>
-                <div class="cm-sim-wrap">
-                  <div class="cm-sim-bar"><div class="cm-sim-fill" id="cm-sim-fill" style="width:${simVal}%"></div></div>
-                  <span class="cm-sim-text" id="cm-sim-text">${drops.length && !needsStir ? `接近度 ${simVal}%` : '開始調色！'}</span>
-                </div>
               </div>
             ` : ''}
 
             <div class="cm-cauldron-zone">
               <div class="cm-drop-fx" id="cm-drop-fx" aria-hidden="true"></div>
-              <div class="cm-cauldron-wrap" id="cm-cauldron-wrap" title="在鍋子裡畫圈攪拌">
+              <div class="cm-cauldron-wrap" id="cm-cauldron-wrap">
                 <div class="cm-cauldron-rim"></div>
                 <div class="cm-cauldron-pot" id="cm-pot">
                   <div class="cm-liquid" id="cm-liquid"></div>
@@ -516,34 +498,28 @@
                 </div>
                 <div class="cm-cauldron-feet" aria-hidden="true"><span></span><span></span></div>
               </div>
-
-              <button id="cm-stir-btn" class="action-btn btn-primary cm-stir-btn hidden" type="button">
-                🪄 攪拌變色！
-              </button>
             </div>
           </div>
 
           <div class="cm-formula-card">
             <div class="cm-formula-row" id="cm-formula-row"></div>
-            <div class="cm-compare-row hidden" id="cm-compare-row"></div>
           </div>
 
           <div class="cm-palette-wrap">
-            <div class="cm-palette-title">點選顏料滴進魔法鍋（最多 ${MAX_DROPS} 滴）：</div>
+            <div class="cm-palette-title">點選顏料加入魔法鍋：</div>
             <div class="paint-palette" id="cm-palette"></div>
           </div>
 
           <div class="feedback-banner" id="cm-feedback"></div>
 
           <div class="action-buttons">
-            <button id="cm-undo" class="action-btn btn-secondary" type="button">↩️ 拿掉一滴</button>
-            <button id="cm-reset" class="action-btn btn-secondary" type="button">🧹 倒掉重調</button>
+            <button id="cm-reset" class="action-btn btn-secondary" type="button">🧹 重來</button>
           </div>
 
           ${mode === 'free' ? `
             <div class="cm-dex-card">
               <div class="cm-dex-head">
-                <strong>📖 我的顏色魔法圖鑑</strong>
+                <strong>📖 我的顏色圖鑑</strong>
                 <span id="cm-dex-count">${discovered.size} / ${COLOR_CATALOG.length}</span>
               </div>
               <div class="cm-dex-grid" id="cm-dex-grid"></div>
@@ -557,9 +533,7 @@
         const wandEl = body.querySelector('#cm-wand');
         const captionEl = body.querySelector('#cm-pot-caption');
         const dropFxEl = body.querySelector('#cm-drop-fx');
-        const stirBtn = body.querySelector('#cm-stir-btn');
         const formulaEl = body.querySelector('#cm-formula-row');
-        const compareEl = body.querySelector('#cm-compare-row');
         const paletteEl = body.querySelector('#cm-palette');
         const feedbackEl = body.querySelector('#cm-feedback');
 
@@ -572,7 +546,8 @@
           const grid = body.querySelector('#cm-dex-grid');
           const countEl = body.querySelector('#cm-dex-count');
           if (!grid) return;
-          if (countEl) countEl.textContent = `${discovered.size} / ${COLOR_CATALOG.length}`;
+          const validCount = COLOR_CATALOG.filter((c) => discovered.has(c.id)).length;
+          if (countEl) countEl.textContent = `${validCount} / ${COLOR_CATALOG.length}`;
           grid.innerHTML = '';
           COLOR_CATALOG.forEach((c) => {
             const found = discovered.has(c.id);
@@ -588,77 +563,43 @@
 
         function updatePotVisuals() {
           const info = identifyMixedColor(drops);
-          const fillPct = drops.length === 0 ? 0 : Math.min(92, 34 + drops.length * 12);
+          const fillPct = drops.length === 0 ? 0 : Math.min(90, 40 + drops.length * 16);
           liquidEl.style.height = `${fillPct}%`;
 
           if (drops.length === 0) {
             liquidEl.style.background = '#F4EFEA';
             swirlEl.classList.add('hidden');
-            potEl.classList.remove('needs-stir', 'stirring');
-            captionEl.textContent = '點下方顏料加入';
+            potEl.classList.remove('stirring');
+            captionEl.textContent = '點下方顏料';
             captionEl.style.color = '#7A6B63';
-            stirBtn.classList.add('hidden');
-          } else if (needsStir) {
+          } else if (isStirring) {
             const lastPaint = PAINT_MAP[drops[drops.length - 1]];
             const baseHex = prevMixed ? prevMixed.hex : PAINT_MAP[drops[0]].hex;
             liquidEl.style.background = baseHex;
             swirlEl.style.height = `${fillPct}%`;
             swirlEl.style.background = `conic-gradient(from 0deg, ${baseHex} 0deg 85deg, ${lastPaint.hex} 95deg 175deg, ${baseHex} 185deg 265deg, ${lastPaint.hex} 275deg 360deg)`;
             swirlEl.classList.remove('hidden');
-            potEl.classList.add('needs-stir');
-            captionEl.textContent = '👆 滑動攪拌變色';
+            captionEl.textContent = '✨ 變色中…';
             captionEl.style.color = '#FFF';
-            stirBtn.classList.remove('hidden');
           } else {
             liquidEl.style.background = currentMixed.hex;
             swirlEl.classList.add('hidden');
-            potEl.classList.remove('needs-stir');
+            potEl.classList.remove('stirring');
             captionEl.textContent = `${info.emoji} ${info.name}`;
             captionEl.style.color = currentMixed.isLight ? '#3A2E2A' : '#FFF';
-            stirBtn.classList.add('hidden');
           }
 
-          // Update visual formula bar
           if (drops.length === 0) {
-            formulaEl.innerHTML = '<span class="cm-formula-empty">還沒加入顏料，點下面圓球滴進去吧！</span>';
+            formulaEl.innerHTML = '<span class="cm-formula-empty">點下面大圓球加入顏料吧！</span>';
           } else {
             const chips = drops.map((id) => {
               const p = PAINT_MAP[id];
               return `<span class="cm-chip" style="background:${p.hex};color:${p.darkText ? '#3A2E2A' : '#FFF'}">${p.short}</span>`;
             }).join('<span class="cm-plus">+</span>');
-            const resBg = needsStir ? '#FFF7E6' : currentMixed.hex;
-            const resColor = needsStir ? '#D46B08' : (currentMixed.isLight ? '#3A2E2A' : '#FFF');
-            const resLabel = needsStir ? '？攪拌中' : `${info.emoji} ${info.name}`;
+            const resBg = isStirring ? '#FFF7E6' : currentMixed.hex;
+            const resColor = isStirring ? '#D46B08' : (currentMixed.isLight ? '#3A2E2A' : '#FFF');
+            const resLabel = isStirring ? '✨ 變色中' : `${info.emoji} ${info.name}`;
             formulaEl.innerHTML = `${chips}<span class="cm-arrow">➔</span><span class="cm-result-chip" style="background:${resBg};color:${resColor}">${resLabel}</span>`;
-          }
-
-          // Before -> After color comparison bar (makes color change unmistakably visible!)
-          if (prevMixed && drops.length >= 2 && !needsStir) {
-            compareEl.classList.remove('hidden');
-            compareEl.innerHTML = `
-              <span class="cm-cmp-label">顏色變化：</span>
-              <span class="cm-cmp-box" style="background:${prevMixed.hex};color:${prevMixed.isLight ? '#3A2E2A' : '#FFF'}">${prevMixed.name}</span>
-              <span class="cm-cmp-arrow">➜</span>
-              <span class="cm-cmp-box now" style="background:${currentMixed.hex};color:${currentMixed.isLight ? '#3A2E2A' : '#FFF'}">${info.name}</span>
-            `;
-          } else {
-            compareEl.classList.add('hidden');
-          }
-
-          // Update similarity meter in Quest mode
-          if (mode === 'quest') {
-            const simFill = body.querySelector('#cm-sim-fill');
-            const simText = body.querySelector('#cm-sim-text');
-            if (simFill && simText) {
-              const sim = drops.length > 0 && !needsStir ? colorSimilarity(currentMixed.rgb, target.rgb) : 0;
-              simFill.style.width = `${sim}%`;
-              simFill.style.background = sim >= 84 ? '#52C41A' : sim >= 62 ? '#FAAD14' : '#FF8C42';
-              simText.textContent = drops.length === 0
-                ? '開始調色！'
-                : needsStir
-                  ? '快攪拌看看！'
-                  : `接近度 ${sim}%`;
-            }
           }
         }
 
@@ -668,22 +609,20 @@
           dot.className = 'cm-falling-drop';
           dot.style.background = hex;
           dropFxEl.appendChild(dot);
-          setTimeout(() => { if (dot.parentNode) dot.remove(); }, 460);
+          setTimeout(() => { if (dot.parentNode) dot.remove(); }, 420);
         }
 
-        function finishStir() {
-          if (!needsStir || isStirring) return;
+        function autoSwirlMix() {
           isStirring = true;
-          stirProgress = 0;
           potEl.classList.add('stirring');
           wandEl.classList.add('spinning');
           swirlEl.classList.add('spinning');
+          updatePotVisuals();
           playSwirlSfx();
 
           stirTimer = setTimeout(() => {
             stirTimer = null;
             isStirring = false;
-            needsStir = false;
             potEl.classList.remove('stirring');
             wandEl.classList.remove('spinning');
             swirlEl.classList.remove('spinning');
@@ -692,7 +631,6 @@
             const info = identifyMixedColor(drops);
             updatePotVisuals();
 
-            // Check Quest or Free Discovery
             if (mode === 'free') {
               if (info.id && info.exact && !discovered.has(info.id)) {
                 discovered.add(info.id);
@@ -701,52 +639,47 @@
                 App.addStar(1);
                 App.sfx.success();
                 App.launchConfetti();
-                const msg = `✨ 哇！發現新顏色「${info.name} ${info.emoji}」！（獲得 +1 ⭐）`;
-                setFeedback(msg, 'ok');
+                setFeedback(`✨ 哇！發現新顏色「${info.name} ${info.emoji}」！（獲得 +1 ⭐）`, 'ok');
                 App.speak(`太棒了！發現新顏色，${info.name}！`);
               } else {
-                const beforeName = prevMixed ? prevMixed.name : '';
-                const msg = beforeName && beforeName !== info.name
-                  ? `看！${beforeName}變成了「${info.name} ${info.emoji}」！再多滴幾滴看看變化吧！`
-                  : `現在是「${info.name} ${info.emoji}」，試試加白色變淺、加黑色變深喔！`;
-                setFeedback(msg, 'ok');
+                setFeedback(`變成了「${info.name} ${info.emoji}」！`, 'ok');
                 App.speak(`變成了${info.name}`);
               }
             } else if (mode === 'quest') {
-              const sim = colorSimilarity(currentMixed.rgb, target.rgb);
               const exactRecipe = drops.slice().sort().join('+') === target.recipe.slice().sort().join('+');
-              const passThreshold = level === 'hard' ? 85 : 84;
-              if (exactRecipe || (drops.length >= 2 && sim >= passThreshold)) {
+              const sim = colorSimilarity(currentMixed.rgb, target.rgb);
+              if (exactRecipe || (drops.length >= 2 && sim >= 86)) {
                 solvedLock = true;
                 const dropLabels = drops.map((id) => PAINT_MAP[id].name).join('＋');
-                const starsEarned = level === 'hard' ? 2 : 1;
                 App.showCelebration({
                   emoji: `${target.emoji}✨`,
-                  title: level === 'hard' ? '魔法大師調色成功！' : '魔法調色成功！',
+                  title: '魔法調色成功！',
                   equation: `${dropLabels} ＝ ${target.emoji} ${target.name}`,
-                  message: `好厲害！${target.emoji} 被你染上漂亮的${target.name}囉！`,
-                  stars: starsEarned,
-                  speakText: `太棒了！你成功調出了漂亮的${target.name}！`,
+                  message: `好厲害！調出漂亮的${target.name}囉！`,
+                  stars: 1,
+                  speakText: `太棒了！你調出了漂亮的${target.name}！`,
                   onNext: () => {
                     drops = [];
                     prevMixed = null;
-                    needsStir = false;
                     currentMixed = mixDrops([]);
                     target = pickQuestTarget();
                     renderUI(true);
                   }
                 });
+              } else if (drops.length >= maxDrops) {
+                App.sfx.nudge();
+                setFeedback(`這是「${info.name}」喔！直接點新顏色或按「🧹 重來」再試一次！`, 'warn');
+                App.speak(`這是${info.name}，再試試看別的顏色喔！`);
               } else {
                 App.sfx.nudge();
                 const hintMsg = suggestNextDrop(drops, target, allowed.map((p) => p.id));
-                setFeedback(`變成「${info.name}」（接近度 ${sim}%）。${hintMsg}`, 'warn');
-                App.speak(`現在變成${info.name}囉，再試試看調整顏色！`);
+                setFeedback(`變成「${info.name}」。${hintMsg}`, 'warn');
               }
             }
-          }, 680);
+          }, 420);
         }
 
-        // Paint buttons
+        // Paint buttons: tap to drop, auto-mixes on 2nd+ drop!
         allowed.forEach((p) => {
           const btn = document.createElement('button');
           btn.className = `paint-blob ${p.id === 'white' ? 'white-blob' : ''} ${p.id === 'black' ? 'black-blob' : ''}`;
@@ -755,12 +688,13 @@
           btn.innerHTML = `<span class="paint-blob-drop">💧</span><span>${p.name}</span>`;
           btn.addEventListener('click', () => {
             if (isStirring || solvedLock) return;
-            if (drops.length >= MAX_DROPS) {
-              App.sfx.nudge();
-              setFeedback(`魔法鍋最多放 ${MAX_DROPS} 滴喔！先點「拿掉一滴」或「倒掉重調」吧！`, 'warn');
-              return;
+            // If pot is already full from a previous try, start fresh seamlessly!
+            if (drops.length >= maxDrops) {
+              drops = [];
+              prevMixed = null;
+              currentMixed = mixDrops([]);
             }
-            // If previous drop wasn't stirred yet, commit its mixed state first
+
             if (drops.length > 0) {
               const prevInfo = identifyMixedColor(drops);
               const pm = mixDrops(drops);
@@ -774,68 +708,21 @@
             triggerDropAnimation(p.hex);
 
             if (drops.length === 1) {
-              needsStir = false;
               currentMixed = mixDrops(drops);
               updatePotVisuals();
-              setFeedback(`滴入了${p.name}！再滴進第二種顏色看看會怎麼變色喔！`, 'info');
+              setFeedback(`加入了${p.name}！再點一種顏色就會變身喔！`, 'info');
             } else {
-              needsStir = true;
-              updatePotVisuals();
-              setFeedback(`滴入了${p.name}！用手指在鍋裡畫圈攪拌，或點「🪄 攪拌變色！」`, 'info');
+              autoSwirlMix();
             }
           });
           paletteEl.appendChild(btn);
         });
 
-        // Stir by button OR finger circular swipe on cauldron
-        stirBtn.addEventListener('click', () => finishStir());
-        potEl.addEventListener('pointerdown', (e) => {
-          if (!needsStir || isStirring) return;
-          e.preventDefault();
-          lastPointer = { x: e.clientX, y: e.clientY };
-          stirProgress = 0;
-          if (potEl.setPointerCapture) {
-            try { potEl.setPointerCapture(e.pointerId); } catch {}
-          }
-        });
-        potEl.addEventListener('pointermove', (e) => {
-          if (!lastPointer || !needsStir || isStirring) return;
-          const dx = e.clientX - lastPointer.x;
-          const dy = e.clientY - lastPointer.y;
-          stirProgress += Math.hypot(dx, dy);
-          lastPointer = { x: e.clientX, y: e.clientY };
-          swirlEl.style.transform = `rotate(${Math.round(stirProgress * 2.2)}deg)`;
-          if (stirProgress >= 75) {
-            lastPointer = null;
-            finishStir();
-          }
-        });
-        const endPointer = () => { lastPointer = null; };
-        potEl.addEventListener('pointerup', endPointer);
-        potEl.addEventListener('pointercancel', endPointer);
-
-        // Undo / Reset / Speak
+        // Reset / Speak
         body.querySelector('#cm-speak').addEventListener('click', () => App.speak(prompt, 'zh-TW', true));
-        body.querySelector('#cm-undo').addEventListener('click', () => {
-          if (isStirring || solvedLock || drops.length === 0) return;
-          drops.pop();
-          needsStir = false;
-          currentMixed = mixDrops(drops);
-          if (drops.length <= 1) {
-            prevMixed = null;
-          } else {
-            const earlier = drops.slice(0, -1);
-            const em = mixDrops(earlier);
-            prevMixed = { hex: em.hex, name: identifyMixedColor(earlier).name, isLight: em.isLight };
-          }
-          App.sfx.remove();
-          updatePotVisuals();
-          setFeedback(drops.length ? '已拿掉最後一滴，可以換別的顏色試試看！' : '', 'info');
-        });
         body.querySelector('#cm-reset').addEventListener('click', () => {
           if (isStirring) return;
           drops = [];
-          needsStir = false;
           prevMixed = null;
           currentMixed = mixDrops([]);
           App.sfx.remove();
@@ -854,7 +741,6 @@
           container.querySelectorAll('#cm-mode-tabs .mode-tab').forEach((t) => t.classList.toggle('active', t === tab));
           drops = [];
           prevMixed = null;
-          needsStir = false;
           currentMixed = mixDrops([]);
           if (mode === 'quest') target = pickQuestTarget();
           renderUI(true);
@@ -867,7 +753,6 @@
           container.querySelectorAll('#cm-level-toggle .level-btn').forEach((b) => b.classList.toggle('active', b === btn));
           drops = [];
           prevMixed = null;
-          needsStir = false;
           currentMixed = mixDrops([]);
           target = pickQuestTarget();
           renderUI(true);

@@ -243,20 +243,21 @@
   // --- Audio Engine (Web Audio API for synthesized SFX) ---
   let audioCtx = null;
 
-  function ensurePlaybackAudioSession() {
+  function ensureAmbientAudioSession() {
     if (typeof navigator !== 'undefined' && navigator.audioSession) {
       try {
-        if (navigator.audioSession.type !== 'playback') {
-          navigator.audioSession.type = 'playback';
+        if (navigator.audioSession.type !== 'ambient') {
+          navigator.audioSession.type = 'ambient';
         }
       } catch {
         // ignore
       }
     }
   }
+  ensureAmbientAudioSession();
 
   function getAudioCtx() {
-    ensurePlaybackAudioSession();
+    ensureAmbientAudioSession();
     if (!audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) audioCtx = new Ctx();
@@ -433,8 +434,9 @@
   }
 
   // --- Official MOE Zhuyin Audio Player (ㄅ U+3105 -> F1.wav ... ㄩ U+3129 -> F37.wav) ---
-  // Uses HTML5 <audio> (plays even when iPhone silent switch is ON!) paired with pure-JS
-  // in-memory PCM normalization & silence trimming so original CC BY-ND WAVs stay untouched.
+  // Plays via Web Audio API under `audioSession.type = 'ambient'` so iOS background music
+  // (Spotify / Apple Music / YouTube) keeps playing alongside the game; falls back to <audio>
+  // only when Web Audio or fetch (e.g. file://) is unavailable.
   const zhuyinPlayer = typeof Audio !== 'undefined' ? new Audio() : null;
   if (zhuyinPlayer) {
     zhuyinPlayer.preload = 'auto';
@@ -442,9 +444,11 @@
   }
 
   let audioSeqToken = 0;
+  let activeZhuyinSource = null;
   const zhuyinRawCache = {};       // idx -> ArrayBuffer
   const zhuyinRawPending = {};     // idx -> Promise<ArrayBuffer>
-  const zhuyinBlobCache = {};      // idx -> objectURL (built for current state.zhuyinVolume)
+  const zhuyinBlobCache = {};      // idx -> objectURL (fallback for <audio>)
+  const zhuyinAudioBufCache = {};  // idx -> AudioBuffer (built for current state.zhuyinVolume)
   let preloadStarted = false;
 
   function clearZhuyinBlobCache() {
@@ -452,10 +456,23 @@
       try { URL.revokeObjectURL(zhuyinBlobCache[k]); } catch {}
       delete zhuyinBlobCache[k];
     });
+    Object.keys(zhuyinAudioBufCache).forEach((k) => {
+      delete zhuyinAudioBufCache[k];
+    });
   }
 
   function stopZhuyinAudio() {
     audioSeqToken += 1;
+    if (activeZhuyinSource) {
+      try {
+        activeZhuyinSource.onended = null;
+        activeZhuyinSource.stop();
+        activeZhuyinSource.disconnect();
+      } catch {
+        // ignore
+      }
+      activeZhuyinSource = null;
+    }
     if (zhuyinPlayer) {
       try {
         zhuyinPlayer.onended = null;
@@ -474,8 +491,8 @@
     }
   }
 
-  // Pure-JS 16-bit PCM WAV runtime amplifier + leading/trailing silence trimmer
-  function buildBoostedWavBlobUrl(rawBuffer, volMode) {
+  // Pure-JS 16-bit PCM WAV parser + silence trimmer + runtime amplifier
+  function processBoostedWavPcm(rawBuffer, volMode) {
     try {
       const view = new DataView(rawBuffer);
       if (rawBuffer.byteLength < 44) return null;
@@ -541,7 +558,6 @@
       const startFrame = Math.max(0, firstFrame - leadPad);
       const endFrame = Math.min(totalFrames - 1, lastFrame + trailPad);
       const outFrames = Math.max(1, endFrame - startFrame + 1);
-      const outDataSize = outFrames * bytesPerFrame;
 
       // 3. Determine runtime gain (soft-limited so extra mode never clips harshly)
       let gain = 1.25;
@@ -551,22 +567,7 @@
         gain = Math.min(7.5, Math.max(2.6, 1.45 / peak));
       }
 
-      const outBuf = new ArrayBuffer(44 + outDataSize);
-      const outView = new DataView(outBuf);
-      writeAscii(outView, 0, 'RIFF');
-      outView.setUint32(4, 36 + outDataSize, true);
-      writeAscii(outView, 8, 'WAVE');
-      writeAscii(outView, 12, 'fmt ');
-      outView.setUint32(16, 16, true);
-      outView.setUint16(20, 1, true);
-      outView.setUint16(22, numChannels, true);
-      outView.setUint32(24, sampleRate, true);
-      outView.setUint32(28, sampleRate * bytesPerFrame, true);
-      outView.setUint16(32, bytesPerFrame, true);
-      outView.setUint16(34, 16, true);
-      writeAscii(outView, 36, 'data');
-      outView.setUint32(40, outDataSize, true);
-
+      const channels = Array.from({ length: numChannels }, () => new Float32Array(outFrames));
       const fadeFrames = Math.min(Math.floor(sampleRate * 0.008), Math.floor(outFrames / 4));
       for (let i = 0; i < outFrames; i++) {
         let env = 1;
@@ -577,12 +578,59 @@
         for (let ch = 0; ch < numChannels; ch++) {
           const sample = view.getInt16(dataOffset + srcFrame * bytesPerFrame + ch * 2, true) / 32768;
           let boosted = sample * gain * env;
-          // Soft saturation above 0.85 prevents digital clipping
           if (Math.abs(boosted) > 0.85) {
             boosted = Math.sign(boosted) * (0.85 + 0.14 * Math.tanh((Math.abs(boosted) - 0.85) / 0.35));
           }
-          const clamped = Math.max(-0.99, Math.min(0.99, boosted));
-          outView.setInt16(44 + i * bytesPerFrame + ch * 2, Math.round(clamped * 32767), true);
+          channels[ch][i] = Math.max(-0.99, Math.min(0.99, boosted));
+        }
+      }
+
+      return { numChannels, sampleRate, outFrames, channels };
+    } catch {
+      return null;
+    }
+  }
+
+  function buildBoostedAudioBuffer(ctx, rawBuffer, volMode) {
+    if (!ctx || typeof ctx.createBuffer !== 'function') return null;
+    const pcm = processBoostedWavPcm(rawBuffer, volMode);
+    if (!pcm) return null;
+    try {
+      const audioBuf = ctx.createBuffer(pcm.numChannels, pcm.outFrames, pcm.sampleRate);
+      for (let ch = 0; ch < pcm.numChannels; ch++) {
+        audioBuf.getChannelData(ch).set(pcm.channels[ch]);
+      }
+      return audioBuf;
+    } catch {
+      return null;
+    }
+  }
+
+  function buildBoostedWavBlobUrl(rawBuffer, volMode) {
+    const pcm = processBoostedWavPcm(rawBuffer, volMode);
+    if (!pcm) return null;
+    try {
+      const bytesPerFrame = pcm.numChannels * 2;
+      const outDataSize = pcm.outFrames * bytesPerFrame;
+      const outBuf = new ArrayBuffer(44 + outDataSize);
+      const outView = new DataView(outBuf);
+      writeAscii(outView, 0, 'RIFF');
+      outView.setUint32(4, 36 + outDataSize, true);
+      writeAscii(outView, 8, 'WAVE');
+      writeAscii(outView, 12, 'fmt ');
+      outView.setUint32(16, 16, true);
+      outView.setUint16(20, 1, true);
+      outView.setUint16(22, pcm.numChannels, true);
+      outView.setUint32(24, pcm.sampleRate, true);
+      outView.setUint32(28, pcm.sampleRate * bytesPerFrame, true);
+      outView.setUint16(32, bytesPerFrame, true);
+      outView.setUint16(34, 16, true);
+      writeAscii(outView, 36, 'data');
+      outView.setUint32(40, outDataSize, true);
+
+      for (let i = 0; i < pcm.outFrames; i++) {
+        for (let ch = 0; ch < pcm.numChannels; ch++) {
+          outView.setInt16(44 + i * bytesPerFrame + ch * 2, Math.round(pcm.channels[ch][i] * 32767), true);
         }
       }
 
@@ -649,19 +697,42 @@
     return `audio/zhuyin/F${idx}.wav`;
   }
 
+  function playZhuyinWithWebAudio(idx, ctx, myToken, finish) {
+    let audioBuf = zhuyinAudioBufCache[idx];
+    if (!audioBuf && zhuyinRawCache[idx]) {
+      audioBuf = buildBoostedAudioBuffer(ctx, zhuyinRawCache[idx], state.zhuyinVolume);
+      if (audioBuf) zhuyinAudioBufCache[idx] = audioBuf;
+    }
+    if (!audioBuf) return false;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(ctx.destination);
+      src.onended = () => {
+        if (activeZhuyinSource === src) activeZhuyinSource = null;
+        if (myToken === audioSeqToken) finish();
+      };
+      activeZhuyinSource = src;
+      src.start(0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function playZhuyin(symbol, { force = false, onEnded = null } = {}) {
     if (!force && !state.voiceEnabled) {
       if (typeof onEnded === 'function') onEnded();
       return;
     }
-    ensurePlaybackAudioSession();
+    ensureAmbientAudioSession();
     // Synchronously unlock iOS Safari TTS within the tap gesture so onEnded speech works
     if (typeof onEnded === 'function') {
       unlockSpeech();
     }
 
     const code = symbol ? symbol.charCodeAt(0) : 0;
-    if (code >= 0x3105 && code <= 0x3129 && zhuyinPlayer) {
+    if (code >= 0x3105 && code <= 0x3129) {
       const idx = code - 0x3105 + 1;
       stopZhuyinAudio();
       const myToken = audioSeqToken;
@@ -673,25 +744,49 @@
         if (typeof onEnded === 'function') onEnded();
       };
 
-      const src = getZhuyinPlaySrcSync(idx);
-      zhuyinPlayer.onended = finish;
-      zhuyinPlayer.onerror = () => {
+      const playHtmlFallback = () => {
         if (myToken !== audioSeqToken) return;
-        speak(symbol, 'zh-TW', force);
-        finish();
-      };
-      zhuyinPlayer.src = src;
-      zhuyinPlayer.volume = 1.0;
-      zhuyinPlayer.currentTime = 0;
-
-      const playPromise = zhuyinPlayer.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
+        if (!zhuyinPlayer) {
+          speak(symbol, 'zh-TW', force);
+          finish();
+          return;
+        }
+        const src = getZhuyinPlaySrcSync(idx);
+        zhuyinPlayer.onended = finish;
+        zhuyinPlayer.onerror = () => {
           if (myToken !== audioSeqToken) return;
           speak(symbol, 'zh-TW', force);
           finish();
-        });
+        };
+        zhuyinPlayer.src = src;
+        zhuyinPlayer.volume = 1.0;
+        zhuyinPlayer.currentTime = 0;
+
+        const playPromise = zhuyinPlayer.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            if (myToken !== audioSeqToken) return;
+            speak(symbol, 'zh-TW', force);
+            finish();
+          });
+        }
+      };
+
+      const ctx = getAudioCtx();
+      if (ctx && location.protocol !== 'file:') {
+        if (zhuyinAudioBufCache[idx] || zhuyinRawCache[idx]) {
+          if (playZhuyinWithWebAudio(idx, ctx, myToken, finish)) return;
+        } else {
+          fetchZhuyinRaw(idx).then((raw) => {
+            if (myToken !== audioSeqToken) return;
+            if (raw && playZhuyinWithWebAudio(idx, ctx, myToken, finish)) return;
+            playHtmlFallback();
+          });
+          return;
+        }
       }
+
+      playHtmlFallback();
       return;
     }
     speak(symbol, 'zh-TW', force);

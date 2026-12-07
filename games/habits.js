@@ -127,6 +127,8 @@
       let pointerDown = false;
       let lastPt = null;
       let rinseTimer = null;
+      let squeezeTimer = null;
+      let isSqueezing = false;
 
       container.innerHTML = `
         <div class="mode-bar">
@@ -210,6 +212,8 @@
 
       function startRound(shouldSpeak = true) {
         if (rinseTimer) { clearTimeout(rinseTimer); rinseTimer = null; }
+        if (squeezeTimer) { clearTimeout(squeezeTimer); squeezeTimer = null; }
+        isSqueezing = false;
         friend = App.pickRandom(BRUSH_FRIENDS);
         phase = 'paste';
         activeZone = 'upper';
@@ -263,6 +267,42 @@
               <!-- Foam / Rinse overlay -->
               <g id="br-foam-layer"></g>
             </svg>
+            <div class="br-paste-overlay" id="br-paste-overlay" role="button" tabindex="0" aria-label="點一下擠牙膏">
+              <svg class="br-paste-svg" viewBox="0 0 320 190" aria-hidden="true">
+                <!-- Toothbrush handle & head -->
+                <g class="br-big-brush">
+                  <rect x="34" y="132" width="236" height="24" rx="12" fill="#4FA8FF" stroke="#2575C7" stroke-width="3"/>
+                  <rect x="174" y="138" width="76" height="12" rx="6" fill="#A6D4FF" opacity="0.7"/>
+                  <!-- Bristles -->
+                  <rect x="44" y="102" width="76" height="32" rx="8" fill="#FFFFFF" stroke="#C8D6E5" stroke-width="2.5"/>
+                  <line x1="58" y1="104" x2="58" y2="132" stroke="#D9E2EC" stroke-width="2"/>
+                  <line x1="72" y1="104" x2="72" y2="132" stroke="#D9E2EC" stroke-width="2"/>
+                  <line x1="86" y1="104" x2="86" y2="132" stroke="#D9E2EC" stroke-width="2"/>
+                  <line x1="100" y1="104" x2="100" y2="132" stroke="#D9E2EC" stroke-width="2"/>
+                </g>
+                <!-- Squeezed toothpaste ribbon on bristles -->
+                <g class="br-paste-ribbon-group" id="br-paste-ribbon-group">
+                  <path id="br-paste-ribbon" d="M 116 98 Q 102 82 88 94 Q 74 106 60 92 Q 50 84 44 96" fill="none" stroke="${paste.color}" stroke-width="15" stroke-linecap="round"/>
+                  <path d="M 112 95 Q 100 84 88 93 Q 74 102 62 91 Q 53 85 48 93" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>
+                  <text x="82" y="72" text-anchor="middle" font-size="22" class="br-paste-sparkle">✨</text>
+                </g>
+                <!-- Toothpaste tube tilted toward bristles -->
+                <g class="br-tube-group" id="br-tube-group">
+                  <g transform="translate(196, 56) rotate(-28)">
+                    <!-- Tube crimp tail -->
+                    <rect x="48" y="-22" width="16" height="44" rx="4" fill="#FFFFFF" stroke="#B8C4D0" stroke-width="2.5"/>
+                    <!-- Tube body -->
+                    <path id="br-tube-body" d="M -36 -16 L 50 -22 L 50 22 L -36 16 Z" fill="${paste.color}" stroke="#3A2E2A" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- White label stripe -->
+                    <rect x="-12" y="-12" width="44" height="24" rx="8" fill="#FFFFFF" opacity="0.92"/>
+                    <text id="br-tube-emoji" x="10" y="6" text-anchor="middle" font-size="18">${paste.emoji}</text>
+                    <!-- Nozzle -->
+                    <polygon points="-36,-10 -56,-5 -56,5 -36,10" fill="#FFFFFF" stroke="#3A2E2A" stroke-width="2.5" stroke-linejoin="round"/>
+                  </g>
+                </g>
+              </svg>
+              <div class="br-paste-hint" id="br-paste-hint">👆 點牙膏管或下方按鈕擠牙膏！</div>
+            </div>
             <div class="br-water-wave hidden" id="br-water-wave" aria-hidden="true"></div>
             <div class="br-brush-cursor hidden" id="br-cursor" aria-hidden="true">
               <span class="br-brush-icon">🪥</span>
@@ -287,6 +327,10 @@
         const teethLayer = body.querySelector('#br-teeth-layer');
         const foamLayer = body.querySelector('#br-foam-layer');
         const cursorEl = body.querySelector('#br-cursor');
+        const pasteOverlay = body.querySelector('#br-paste-overlay');
+        const tubeGroup = body.querySelector('#br-tube-group');
+        const ribbonGroup = body.querySelector('#br-paste-ribbon-group');
+        const pasteHint = body.querySelector('#br-paste-hint');
         const waterWave = body.querySelector('#br-water-wave');
         const promptEl = body.querySelector('#br-prompt');
         const zonePill = body.querySelector('#br-zone-pill');
@@ -514,22 +558,49 @@
         stageEl.addEventListener('pointerup', stopScrub);
         stageEl.addEventListener('pointercancel', stopScrub);
 
-        // Step 1: Squeeze toothpaste
-        squeezeBtn.addEventListener('click', () => {
-          if (phase !== 'paste') return;
-          phase = 'scrub';
-          App.sfx.pop(760);
-          squeezeBtn.classList.add('hidden');
-          updateStepPills();
-          renderTeethSvg();
-          const scrubMsg = cfg.guidedZones
-            ? `牙膏擠好了！用手指先來回刷「黃色框框的上排牙齒」吧！`
-            : `牙膏擠好了！用手指在牙齒上來回滑動，刷出泡泡消滅髒汙吧！`;
-          promptEl.textContent = scrubMsg;
-          feedbackEl.textContent = '👆 手指壓著牙齒左右來回刷刷刷！';
-          feedbackEl.className = 'feedback-banner info';
-          App.speak(scrubMsg);
-        });
+        // Step 1: Squeeze toothpaste (visible tube -> ribbon onto bristles animation!)
+        function triggerSqueeze() {
+          if (phase !== 'paste' || isSqueezing) return;
+          isSqueezing = true;
+          squeezeBtn.disabled = true;
+          App.sfx.pop(600);
+          setTimeout(() => App.sfx.pop(860), 180);
+
+          if (tubeGroup) tubeGroup.classList.add('squeezing');
+          if (ribbonGroup) ribbonGroup.classList.add('extruded');
+          if (pasteHint) pasteHint.textContent = `✨ 擠好香香的${paste.name}囉！`;
+          feedbackEl.textContent = `擠好${paste.name}了！準備開始刷牙囉！`;
+          feedbackEl.className = 'feedback-banner ok';
+
+          squeezeTimer = setTimeout(() => {
+            squeezeTimer = null;
+            isSqueezing = false;
+            phase = 'scrub';
+            if (pasteOverlay) pasteOverlay.classList.add('hidden');
+            squeezeBtn.classList.add('hidden');
+            squeezeBtn.disabled = false;
+            updateStepPills();
+            renderTeethSvg();
+            const scrubMsg = cfg.guidedZones
+              ? `牙膏擠好了！用手指先來回刷「黃色框框的上排牙齒」吧！`
+              : `牙膏擠好了！用手指在牙齒上來回滑動，刷出泡泡消滅髒汙吧！`;
+            promptEl.textContent = scrubMsg;
+            feedbackEl.textContent = '👆 手指壓著牙齒左右來回刷刷刷！';
+            feedbackEl.className = 'feedback-banner info';
+            App.speak(scrubMsg);
+          }, 900);
+        }
+
+        squeezeBtn.addEventListener('click', triggerSqueeze);
+        if (pasteOverlay) {
+          pasteOverlay.addEventListener('click', triggerSqueeze);
+          pasteOverlay.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              triggerSqueeze();
+            }
+          });
+        }
 
         // Step 3: Rinse
         rinseBtn.addEventListener('click', () => {
@@ -576,6 +647,12 @@
           App.sfx.pop(740);
           const dot = body.querySelector('#br-paste-dot');
           if (dot) dot.style.background = paste.color;
+          const tubeBody = body.querySelector('#br-tube-body');
+          if (tubeBody) tubeBody.setAttribute('fill', paste.color);
+          const tubeEmoji = body.querySelector('#br-tube-emoji');
+          if (tubeEmoji) tubeEmoji.textContent = paste.emoji;
+          const ribbon = body.querySelector('#br-paste-ribbon');
+          if (ribbon) ribbon.setAttribute('stroke', paste.color);
           const sq = body.querySelector('#br-squeeze-btn');
           if (sq) sq.textContent = `${paste.emoji} 擠上${paste.name}！`;
         });
@@ -592,6 +669,7 @@
       startRound(autoSpeak);
       return () => {
         if (rinseTimer) clearTimeout(rinseTimer);
+        if (squeezeTimer) clearTimeout(squeezeTimer);
       };
     }
   });

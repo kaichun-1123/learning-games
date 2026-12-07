@@ -3160,6 +3160,90 @@ body {
   50% { transform: rotate(7deg) scale(1.08); }
 }
 
+.br-paste-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: rgba(255, 249, 251, 0.93);
+  backdrop-filter: blur(2px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.br-paste-svg {
+  width: 100%;
+  max-width: 310px;
+  height: auto;
+  overflow: visible;
+}
+
+.br-tube-group {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brTubeFloat 1.6s ease-in-out infinite;
+}
+
+.br-tube-group.squeezing {
+  animation: brTubeSqueeze 0.55s ease-in-out forwards;
+}
+
+@keyframes brTubeFloat {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-4px, 5px); }
+}
+
+@keyframes brTubeSqueeze {
+  0% { transform: translate(0, 0) scale(1, 1); }
+  35% { transform: translate(-12px, 10px) scale(0.92, 0.78); }
+  70% { transform: translate(-10px, 8px) scale(0.95, 0.84); }
+  100% { transform: translate(6px, -6px) scale(1, 1); }
+}
+
+.br-paste-ribbon-group {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: right center;
+  transform: scaleX(0.05) scaleY(0.4);
+}
+
+.br-paste-ribbon-group.extruded {
+  animation: brRibbonExtrude 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+}
+
+@keyframes brRibbonExtrude {
+  0% { opacity: 0; transform: scaleX(0.05) scaleY(0.4); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: scaleX(1) scaleY(1); }
+}
+
+.br-paste-sparkle {
+  opacity: 0;
+}
+
+.br-paste-ribbon-group.extruded .br-paste-sparkle {
+  animation: brSparklePop 0.45s ease-out 0.45s forwards;
+}
+
+@keyframes brSparklePop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.5); }
+  100% { opacity: 1; transform: translateY(0) scale(1.1); }
+}
+
+.br-paste-hint {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--primary-dark, #D94862);
+  background: #FFF0F5;
+  border: 2px solid #FFC2D4;
+  border-radius: 999px;
+  padding: 4px 14px;
+}
+
 .br-brush-cursor {
   position: absolute;
   pointer-events: none;
@@ -3170,18 +3254,19 @@ body {
 }
 
 .br-brush-icon {
-  font-size: 2.8rem;
+  font-size: 3.3rem;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
 }
 
 .br-paste-dot {
   position: absolute;
-  left: 6px;
-  top: 12px;
-  width: 14px;
-  height: 10px;
+  left: 4px;
+  top: 11px;
+  width: 22px;
+  height: 14px;
   border-radius: 999px;
-  border: 1.5px solid #FFF;
+  border: 2px solid #FFF;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
 }
 
 .br-water-wave {
